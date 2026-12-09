@@ -17,6 +17,8 @@
 */
 #include "elementscollectioncache.h"
 
+#include <QFileInfo>
+
 #include "factory/elementfactory.h"
 #include "qet.h"
 #include "qetgraphicsitem/element.h"
@@ -155,7 +157,19 @@ bool ElementsCollectionCache::fetchElement(ElementsLocation &location)
 	}
 	else
 	{
-		auto uuid = location.uuid();
+			// The uuid of an element file is not enough to know if the
+			// cached data is still up to date: a file edited outside of
+			// QElectroTech may keep its uuid. The modification time of the
+			// file is mixed into the key, so an edited file is read again.
+		QUuid uuid = location.uuid();
+		if (location.isFileSystem())
+		{
+			const QFileInfo file_info(location.fileSystemPath());
+			uuid = QUuid::createUuidV5(
+					   uuid,
+					   QString::number(file_info.lastModified()
+							   .toMSecsSinceEpoch()));
+		}
 		QString element_path = location.toString();
 		bool got_name   = fetchNameFromCache(element_path, uuid);
 		bool got_pixmap = fetchPixmapFromCache(element_path, uuid);

@@ -93,6 +93,7 @@ class ElementPictureFactory
 		~ElementPictureFactory();
 		
 		bool build(const ElementsLocation &location, QPicture *picture=nullptr, QPicture *low_picture=nullptr);
+		void forgetIfModified(const ElementsLocation &location);
 		void parseElement(const QDomElement &dom, QPainter &painter, primitives &prim) const;
 		void parseLine   (const QDomElement &dom, QPainter &painter, primitives &prim) const;
 		void parseRect   (const QDomElement &dom, QPainter &painter, primitives &prim) const;
@@ -107,6 +108,8 @@ class ElementPictureFactory
 		QHash<QUuid, QPicture> m_low_pictures_H;
 		QHash<QUuid, QPixmap> m_pixmap_H;
 		QHash<QUuid, primitives> m_primitives_H;
+			/// The file and modification time each cached uuid was built from
+		QHash<QUuid, QString> m_version_H;
 		static ElementPictureFactory* m_factory;
 };
 

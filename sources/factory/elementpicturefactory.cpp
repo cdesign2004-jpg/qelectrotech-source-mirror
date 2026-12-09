@@ -24,6 +24,8 @@
 
 #include <QAbstractTextDocumentLayout>
 #include <QDomElement>
+#include <QFileInfo>
+#include <QStringBuilder>
 #include <QGraphicsSimpleTextItem>
 #include <QPainter>
 #include <QPicture>
@@ -47,6 +49,7 @@ void ElementPictureFactory::getPictures(const ElementsLocation &location, QPictu
 		return;
 	}
 
+	forgetIfModified(location);
 	QUuid uuid = location.uuid();
 	if(Q_UNLIKELY(uuid.isNull()))
 	{
@@ -77,6 +80,7 @@ void ElementPictureFactory::getPictures(const ElementsLocation &location, QPictu
 */
 QPixmap ElementPictureFactory::pixmap(const ElementsLocation &location)
 {
+	forgetIfModified(location);
 	QUuid uuid = location.uuid();
 
 	if (m_pixmap_H.contains(uuid)) {
@@ -122,10 +126,52 @@ QPixmap ElementPictureFactory::pixmap(const ElementsLocation &location)
 ElementPictureFactory::primitives ElementPictureFactory::getPrimitives(
 		const ElementsLocation &location)
 {
+	forgetIfModified(location);
 	if(!m_primitives_H.contains(location.uuid()))
 		build(location);
 
 	return m_primitives_H.value(location.uuid());
+}
+
+/**
+	@brief ElementPictureFactory::forgetIfModified
+	The pictures are cached by uuid, but an element file edited outside of
+	QElectroTech may keep its uuid. Forget the cached pictures of the uuid
+	of location when they were built from another file, another
+	modification time of the file, or another location.
+	@param location
+*/
+void ElementPictureFactory::forgetIfModified(const ElementsLocation &location)
+{
+	const QUuid uuid = location.uuid();
+	if (uuid.isNull()) {
+		return;
+	}
+
+	QString version = location.toString();
+	if (location.isFileSystem())
+	{
+		const QFileInfo file_info(location.fileSystemPath());
+		version = file_info.absoluteFilePath()
+				% QLatin1Char('|')
+				% QString::number(file_info.lastModified()
+						  .toMSecsSinceEpoch());
+	}
+
+	const auto it = m_version_H.constFind(uuid);
+	if (it != m_version_H.constEnd() && it.value() == version) {
+		return;
+	}
+
+	m_pictures_H.remove(uuid);
+	m_low_pictures_H.remove(uuid);
+	m_pixmap_H.remove(uuid);
+	if (m_primitives_H.contains(uuid))
+	{
+		qDeleteAll(m_primitives_H.value(uuid).m_texts);
+		m_primitives_H.remove(uuid);
+	}
+	m_version_H.insert(uuid, version);
 }
 
 ElementPictureFactory::~ElementPictureFactory()
