@@ -18,6 +18,8 @@
 
 #include "qetproject.h"
 
+#include "factory/elementpicturefactory.h"
+
 #include "ElementsCollection/xmlelementcollection.h"
 #include "autoNum/assignvariables.h"
 #include "autoNum/numerotationcontext.h"
@@ -1081,6 +1083,70 @@ bool QETProject::isEmpty() const
 	return(pertinent_diagrams > 0);
 }
 
+namespace {
+/**
+	@brief sameDefinition
+	@return true if a and b hold the same XML: same tag names, same
+	attributes whatever their order, same text and same children in the
+	same order. Whitespace around text is ignored.
+*/
+bool sameDefinition(const QDomElement &a, const QDomElement &b)
+{
+	if (a.tagName() != b.tagName()) {
+		return false;
+	}
+
+	const QDomNamedNodeMap attr_a = a.attributes();
+	const QDomNamedNodeMap attr_b = b.attributes();
+	if (attr_a.count() != attr_b.count()) {
+		return false;
+	}
+	for (int i = 0 ; i < attr_a.count() ; ++i)
+	{
+		const QDomAttr attr = attr_a.item(i).toAttr();
+		if (!b.hasAttribute(attr.name())
+				|| b.attribute(attr.name()) != attr.value()) {
+			return false;
+		}
+	}
+
+	QDomNode child_a = a.firstChild();
+	QDomNode child_b = b.firstChild();
+	while (true)
+	{
+			//Skip comments and text made of whitespace only
+		while (!child_a.isNull()
+		       && (child_a.isComment()
+			   || (child_a.isText()
+			       && child_a.nodeValue().trimmed().isEmpty()))) {
+			child_a = child_a.nextSibling();
+		}
+		while (!child_b.isNull()
+		       && (child_b.isComment()
+			   || (child_b.isText()
+			       && child_b.nodeValue().trimmed().isEmpty()))) {
+			child_b = child_b.nextSibling();
+		}
+		if (child_a.isNull() || child_b.isNull()) {
+			return child_a.isNull() && child_b.isNull();
+		}
+		if (child_a.isElement() && child_b.isElement())
+		{
+			if (!sameDefinition(child_a.toElement(), child_b.toElement())) {
+				return false;
+			}
+		}
+		else if (child_a.nodeType() != child_b.nodeType()
+			 || child_a.nodeValue().trimmed()
+				!= child_b.nodeValue().trimmed()) {
+			return false;
+		}
+		child_a = child_a.nextSibling();
+		child_b = child_b.nextSibling();
+	}
+}
+}
+
 /**
 	@brief QETProject::importElement
 	Import the element represented by location
@@ -1112,8 +1178,12 @@ ElementsLocation QETProject::importElement(ElementsLocation &location)
 	if (m_elements_collection->exist(import_path)) {
 		ElementsLocation existing_location(import_path, this);
 
-		//existing_location and location have the same uuid, so it is the same element
-		if (existing_location.uuid() == location.uuid()) {
+		//Same uuid and same definition: it is the same element.
+		//A file edited outside of QElectroTech may keep its uuid while
+		//its definition changed: then ask the user what to do.
+		if (existing_location.uuid() == location.uuid()
+				&& sameDefinition(existing_location.xml(),
+						  location.xml())) {
 			return existing_location;
 		}
 
@@ -1128,6 +1198,9 @@ ElementsLocation QETProject::importElement(ElementsLocation &location)
 			//Erase the existing element, and use the newer instead
 			else if (action == QET::Erase) {
 				ElementsLocation parent_loc = existing_location.parent();
+					//The pictures cached for the old definition
+					//must not be used for the new one
+				ElementPictureFactory::instance()->forget(existing_location.uuid());
 				return m_elements_collection->copy(location, parent_loc);
 			}
 			//Add the new element with an other name.

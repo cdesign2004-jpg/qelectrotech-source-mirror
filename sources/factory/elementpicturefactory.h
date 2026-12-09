@@ -84,6 +84,7 @@ class ElementPictureFactory
 
 		void getPictures(const ElementsLocation &location, QPicture &picture, QPicture &low_picture);
 		QPixmap pixmap(const ElementsLocation &location);
+		void forget(const QUuid &uuid);
 		ElementPictureFactory::primitives getPrimitives(const ElementsLocation &location);
 		
 	private:

@@ -163,6 +163,18 @@ void ElementPictureFactory::forgetIfModified(const ElementsLocation &location)
 		return;
 	}
 
+	forget(uuid);
+	m_version_H.insert(uuid, version);
+}
+
+/**
+	@brief ElementPictureFactory::forget
+	Forget every picture cached for uuid: they are built again the next
+	time they are asked for.
+	@param uuid
+*/
+void ElementPictureFactory::forget(const QUuid &uuid)
+{
 	m_pictures_H.remove(uuid);
 	m_low_pictures_H.remove(uuid);
 	m_pixmap_H.remove(uuid);
@@ -171,7 +183,7 @@ void ElementPictureFactory::forgetIfModified(const ElementsLocation &location)
 		qDeleteAll(m_primitives_H.value(uuid).m_texts);
 		m_primitives_H.remove(uuid);
 	}
-	m_version_H.insert(uuid, version);
+	m_version_H.remove(uuid);
 }
 
 ElementPictureFactory::~ElementPictureFactory()
