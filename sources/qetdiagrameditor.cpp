@@ -36,6 +36,7 @@
 #include "qetmessagebox.h"
 #include "recentfiles.h"
 #include "ui/bomexportdialog.h"
+#include "ui/buslistdialog.h"
 #include "ui/diagrampropertieseditordockwidget.h"
 #include "ui/dialogwaiting.h"
 #include "undocommand/addelementtextcommand.h"
@@ -466,6 +467,32 @@ void QETDiagramEditor::setUpActions()
 		}
 	});
 
+		//Show the buses of the project
+	m_project_bus_list = new QAction(QET::Icons::ConductorEdit, tr("Buses of the project"), this);
+	connect(m_project_bus_list, &QAction::triggered, [this]()
+	{
+		QETProject *project = this->currentProject();
+		if (!project) {
+			return;
+		}
+		auto dialog = new BusListDialog(project, this);
+		dialog->setAttribute(Qt::WA_DeleteOnClose);
+		connect(dialog, &BusListDialog::busActivated, this,
+			[this](Diagram *diagram, const QList<Conductor *> &lines)
+		{
+			ProjectView *project_view = this->findProject(diagram);
+			if (!project_view) {
+				return;
+			}
+			project_view->showDiagram(diagram);
+			diagram->clearSelection();
+			for (Conductor *line : lines) {
+				line->setSelected(true);
+			}
+		});
+		dialog->show();
+	});
+
 #ifdef QET_EXPORT_PROJECT_DB
 	m_export_project_db = new QAction(QET::Icons::DocumentSpreadsheet, tr("Exporter la base de donnée interne du projet"), this);
 	connect(m_export_project_db, &QAction::triggered, [this]() {
@@ -833,6 +860,7 @@ void QETDiagramEditor::setUpMenu()
 	menu_project -> addAction(m_add_nomenclature);
 	menu_project -> addAction(m_csv_export);
 	menu_project -> addAction(m_project_export_conductor_num);
+	menu_project -> addAction(m_project_bus_list);
 	menu_project -> addAction(m_terminal_strip_dialog);
 	menu_project -> addAction(m_project_terminalBloc);
 #ifdef QET_EXPORT_PROJECT_DB
@@ -1566,6 +1594,7 @@ void QETDiagramEditor::slot_updateActions()
 	m_add_nomenclature            -> setEnabled(editable_project);
 	m_csv_export                  -> setEnabled(editable_project);
 	m_project_export_conductor_num-> setEnabled(opened_project);
+	m_project_bus_list            -> setEnabled(opened_project);
 	m_terminal_strip_dialog       -> setEnabled(editable_project);
 #ifdef QET_EXPORT_PROJECT_DB
 	m_export_project_db           -> setEnabled(editable_project);

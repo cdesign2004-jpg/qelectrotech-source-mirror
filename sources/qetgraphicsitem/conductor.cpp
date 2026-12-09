@@ -17,6 +17,8 @@
 */
 #include "../qetgraphicsitem/conductor.h"
 
+#include "../busanalyzer.h"
+
 #include "../QPropertyUndoCommand/qpropertyundocommand.h"
 #include "../autoNum/numerotationcontextcommands.h"
 #include "../conductorautonumerotation.h"
@@ -673,6 +675,9 @@ void Conductor::mouseReleaseEvent(QGraphicsSceneMouseEvent *event)
 */
 void Conductor::hoverEnterEvent(QGraphicsSceneHoverEvent *event) {
 	Q_UNUSED(event);
+	if (BusAnalyzer::isBusLine(this)) {
+		setToolTip(tr("Bus: %1").arg(BusAnalyzer::busOf(this).name));
+	}
 	invalidateShapeCache();
 	m_mouse_over = true;
 	update();

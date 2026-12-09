@@ -2,6 +2,33 @@
 <!DOCTYPE TS>
 <TS version="2.1" language="ja_JP">
 <context>
+    <name>BusListDialog</name>
+    <message>
+        <source>Buses of the project</source>
+        <translation>プロジェクトのバス</translation>
+    </message>
+    <message>
+        <source>Folio</source>
+        <translation>フォリオ</translation>
+    </message>
+    <message>
+        <source>Bus</source>
+        <translation>バス</translation>
+    </message>
+    <message>
+        <source>Entry</source>
+        <translation>エントリ</translation>
+    </message>
+    <message>
+        <source>Members</source>
+        <translation>メンバー</translation>
+    </message>
+    <message>
+        <source>A double click on a bus selects its bus lines.</source>
+        <translation>バスをダブルクリックすると、そのバス線を選択します。</translation>
+    </message>
+</context>
+<context>
     <name>AboutQETDialog</name>
     <message>
         <location filename="../sources/ui/aboutqetdialog.ui" line="20"/>
@@ -791,6 +818,10 @@ Note: These options DO NOT allow or block Auto Numberings, only their Update Pol
 </context>
 <context>
     <name>Conductor</name>
+    <message>
+        <source>Bus: %1</source>
+        <translation>バス：%1</translation>
+    </message>
     <message>
         <location filename="../sources/qetgraphicsitem/conductor.cpp" line="1656"/>
         <source>Modifier les propriétés d&apos;un conducteur</source>
@@ -5905,6 +5936,10 @@ Options disponibles :
 </context>
 <context>
     <name>QETDiagramEditor</name>
+    <message>
+        <source>Buses of the project</source>
+        <translation>プロジェクトのバス</translation>
+    </message>
     <message>
         <location filename="../sources/qetdiagrameditor.cpp" line="100"/>
         <source>QElectroTech</source>
