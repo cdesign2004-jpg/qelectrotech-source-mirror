@@ -242,6 +242,10 @@ void ConductorPropertiesWidget::initWidget()
 	connect(ui->m_formula_le, &QLineEdit::textChanged, [this](QString text) {this->ui->m_text_le->setEnabled(text.isEmpty());});
 	ui->m_multiwires_gb->setChecked(true);
 	ui->m_singlewire_gb->setChecked(true);
+		//The bus field is not used: hide it. Its value read from the
+		//project is kept as it is.
+	ui->label_16->setHidden(true);
+	ui->m_bus_le->setHidden(true);
 }
 
 /**

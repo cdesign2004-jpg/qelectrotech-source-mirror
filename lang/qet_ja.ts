@@ -807,26 +807,6 @@ Note: These options DO NOT allow or block Auto Numberings, only their Update Pol
 <context>
     <name>ConductorPropertiesDialog</name>
     <message>
-        <source>Bus and cable of %1 conductors</source>
-        <translation>%1 本の導線のバスとケーブル</translation>
-    </message>
-    <message>
-        <source>Several values</source>
-        <translation>複数の値</translation>
-    </message>
-    <message>
-        <source>Bus:</source>
-        <translation>バス：</translation>
-    </message>
-    <message>
-        <source>Cable:</source>
-        <translation>ケーブル：</translation>
-    </message>
-    <message>
-        <source>Modify the bus and cable of %1 conductors</source>
-        <translation>%1 本の導線のバスとケーブルを変更</translation>
-    </message>
-    <message>
         <location filename="../sources/ui/conductorpropertiesdialog.ui" line="14"/>
         <source>Éditer les propriétés d&apos;un conducteur</source>
         <translation>導体の属性編集</translation>
@@ -976,7 +956,7 @@ Note: These options DO NOT allow or block Auto Numberings, only their Update Pol
     <message>
         <location filename="../sources/ui/conductorpropertieswidget.ui" line="274"/>
         <source>bus</source>
-        <translation>バス</translation>
+        <translation type="unfinished"></translation>
     </message>
     <message>
         <location filename="../sources/ui/conductorpropertieswidget.ui" line="301"/>
@@ -5925,11 +5905,6 @@ Options disponibles :
 </context>
 <context>
     <name>QETDiagramEditor</name>
-    <message>
-        <source>Edit the bus and cable of the conductors</source>
-        <comment>edit several conductors</comment>
-        <translation>導線のバスとケーブルを編集</translation>
-    </message>
     <message>
         <location filename="../sources/qetdiagrameditor.cpp" line="100"/>
         <source>QElectroTech</source>

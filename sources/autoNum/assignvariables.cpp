@@ -364,7 +364,6 @@ namespace autonum
 				m_assigned_label.replace("%wv", cndr->properties().m_tension_protocol);
 				m_assigned_label.replace("%wc", cndr->properties().m_wire_color);
 				m_assigned_label.replace("%ws", cndr->properties().m_wire_section);
-				m_assigned_label.replace("%{bus}", cndr->properties().m_bus);
 				m_assigned_label.replace("%{cable}", cndr->properties().m_cable);
 			}
 
