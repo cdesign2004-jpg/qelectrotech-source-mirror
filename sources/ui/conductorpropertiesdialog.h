@@ -39,6 +39,9 @@ class ConductorPropertiesDialog : public QDialog
 			Conductor *conductor, QWidget *parent = nullptr);
 		static void PropertiesDialog (
 				Conductor *conductor, QWidget *parent = nullptr);
+		static void busAndCableDialog (
+				const QList<Conductor *> &conductors,
+				QWidget *parent = nullptr);
 		~ConductorPropertiesDialog() override;
 
 		ConductorProperties properties() const;

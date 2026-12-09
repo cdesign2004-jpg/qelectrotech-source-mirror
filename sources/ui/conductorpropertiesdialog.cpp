@@ -24,6 +24,10 @@
 #include "conductorpropertieswidget.h"
 #include "ui_conductorpropertiesdialog.h"
 
+#include <QDialogButtonBox>
+#include <QFormLayout>
+#include <QLineEdit>
+
 /**
 	@brief ConductorPropertiesDialog::ConductorPropertiesDialog
 	Constructor
@@ -87,6 +91,105 @@ void ConductorPropertiesDialog::PropertiesDialog(Conductor *conductor,
 	}
 
 	conductor->diagram()->undoStack().push(undo);
+}
+
+/**
+	@brief ConductorPropertiesDialog::busAndCableDialog
+	Open a dialog to set the bus and the cable of several conductors at once.
+	A field shared by every conductor is shown with its value, a field whose
+	values differ is shown empty. Only the fields the user edits are applied,
+	in one undo command.
+	@param conductors : the conductors to edit
+	@param parent : parent widget
+*/
+void ConductorPropertiesDialog::busAndCableDialog(
+		const QList<Conductor *> &conductors,
+		QWidget *parent)
+{
+	if (conductors.isEmpty()) {
+		return;
+	}
+	Diagram *diagram = conductors.first()->diagram();
+	if (!diagram) {
+		return;
+	}
+
+	QDialog dialog(parent);
+	dialog.setWindowTitle(tr("Bus and cable of %1 conductors")
+				  .arg(conductors.size()));
+
+	auto bus_le = new QLineEdit(&dialog);
+	auto cable_le = new QLineEdit(&dialog);
+	bool same_bus = true;
+	bool same_cable = true;
+	const ConductorProperties first = conductors.first()->properties();
+	for (Conductor *c : conductors)
+	{
+		same_bus = same_bus && c->properties().m_bus == first.m_bus;
+		same_cable = same_cable && c->properties().m_cable == first.m_cable;
+	}
+	if (same_bus) {
+		bus_le->setText(first.m_bus);
+	} else {
+		bus_le->setPlaceholderText(tr("Several values"));
+	}
+	if (same_cable) {
+		cable_le->setText(first.m_cable);
+	} else {
+		cable_le->setPlaceholderText(tr("Several values"));
+	}
+
+	bool bus_edited = false;
+	bool cable_edited = false;
+	connect(bus_le, &QLineEdit::textEdited,
+		[&bus_edited]() {bus_edited = true;});
+	connect(cable_le, &QLineEdit::textEdited,
+		[&cable_edited]() {cable_edited = true;});
+
+	auto buttons = new QDialogButtonBox(
+				QDialogButtonBox::Ok | QDialogButtonBox::Cancel,
+				&dialog);
+	connect(buttons, &QDialogButtonBox::accepted,
+		&dialog, &QDialog::accept);
+	connect(buttons, &QDialogButtonBox::rejected,
+		&dialog, &QDialog::reject);
+
+	auto layout = new QFormLayout(&dialog);
+	layout->addRow(tr("Bus:"), bus_le);
+	layout->addRow(tr("Cable:"), cable_le);
+	layout->addRow(buttons);
+
+	if (dialog.exec() == QDialog::Rejected
+			|| (!bus_edited && !cable_edited)) {
+		return;
+	}
+
+	auto undo = new QUndoCommand(
+				tr("Modify the bus and cable of %1 conductors")
+				.arg(conductors.size()));
+	for (Conductor *c : conductors)
+	{
+		ConductorProperties new_properties = c->properties();
+		if (bus_edited) {
+			new_properties.m_bus = bus_le->text();
+		}
+		if (cable_edited) {
+			new_properties.m_cable = cable_le->text();
+		}
+		if (new_properties == c->properties()) {
+			continue;
+		}
+		QVariant old_value, new_value;
+		old_value.setValue(c->properties());
+		new_value.setValue(new_properties);
+		new QPropertyUndoCommand(c, "properties", old_value, new_value, undo);
+	}
+
+	if (undo->childCount()) {
+		diagram->undoStack().push(undo);
+	} else {
+		delete undo;
+	}
 }
 
 /**
