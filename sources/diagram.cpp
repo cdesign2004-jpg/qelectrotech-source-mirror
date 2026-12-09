@@ -671,11 +671,13 @@ bool Diagram::toPaintDevice(QPaintDevice &pix,
 
 	// renders itself
 	// effectue le rendu lui-meme
+	setElementsCacheEnabled(false);
 	render(&p,
 			QRect(QPoint(0, 0),image_size),
 			source_area,
 			aspectRatioMode);
 	p.end();
+	setElementsCacheEnabled(true);
 
 	// restore selected items
 	// restaure les elements selectionnes
@@ -2114,6 +2116,23 @@ QList <Element *> Diagram::elements() const
 			element_list <<elmt;
 	}
 	return (element_list);
+}
+
+/**
+	@brief Diagram::setElementsCacheEnabled
+	Enable or disable the pixmap cache of every element of this diagram.
+	The cache must be disabled before rendering the diagram to a printer,
+	a PDF, an SVG or an image: QGraphicsScene::render() would otherwise
+	draw the cached pixmaps instead of the vector drawing.
+	@param enable
+*/
+void Diagram::setElementsCacheEnabled(bool enable)
+{
+	const auto mode = enable ? QGraphicsItem::DeviceCoordinateCache
+				 : QGraphicsItem::NoCache;
+	for (auto elmt : elements()) {
+		elmt->setCacheMode(mode);
+	}
 }
 
 /**

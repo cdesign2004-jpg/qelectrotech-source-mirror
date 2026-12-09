@@ -226,6 +226,7 @@ class Diagram : public QGraphicsScene
 		bool isEmpty() const;
 	
 		QList<Element *> elements() const;
+		void setElementsCacheEnabled(bool enable);
 		QList<Conductor *> conductors() const;
 		QSet<Conductor *> selectedConductors() const;
 		DiagramContent content() const;

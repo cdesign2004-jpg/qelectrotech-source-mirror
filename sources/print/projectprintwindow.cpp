@@ -250,6 +250,8 @@ void ProjectPrintWindow::printDiagram(Diagram *diagram, bool fit_page, QPainter 
 	}
 	auto option = exportProperties();
 	saveReloadDiagramParameters(diagram, option, true);
+	// Print the vector drawing of the elements, not their cached pixmap
+	diagram->setElementsCacheEnabled(false);
 	////Prepare end////
 
 
@@ -325,6 +327,7 @@ void ProjectPrintWindow::printDiagram(Diagram *diagram, bool fit_page, QPainter 
 		qgi->setFlag(QGraphicsItem::ItemIsFocusable, true);
 	}
 	saveReloadDiagramParameters(diagram, option, false);
+	diagram->setElementsCacheEnabled(true);
 }
 
 /**

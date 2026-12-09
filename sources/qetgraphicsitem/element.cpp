@@ -118,6 +118,11 @@ Element::Element(
 	setFlags(QGraphicsItem::ItemIsMovable
 		 | QGraphicsItem::ItemIsSelectable);
 	setAcceptHoverEvents(true);
+		//Replaying the element picture at every repaint of the view
+		//(rubber band, moving items...) is the main cost of a repaint,
+		//so the view keeps a pixmap of the element.
+		//See Diagram::setElementsCacheEnabled()
+	setCacheMode(QGraphicsItem::DeviceCoordinateCache);
 
 	connect(this, &Element::rotationChanged, [this]()
 {
