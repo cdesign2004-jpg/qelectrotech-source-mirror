@@ -71,8 +71,15 @@ find_package(
  REQUIRED)
 
 set(CMAKE_AUTOUIC_SEARCH_PATHS ${QET_DIR}/sources/ui)
-qt5_create_translation(QM_FILES ${CMAKE_SOURCE_DIR} ${TS_FILES})
-set_source_files_properties(${TS_FILES} PROPERTIES OUTPUT_LOCATION "${QET_DIR}/lang")
+# Running lupdate at every build rewrites the .ts files and the .qm files
+# kept in lang/, so a plain build leaves the working tree modified.
+# Only update the .ts files when asked, and build the .qm files in the
+# build directory.
+option(QET_UPDATE_TS "Run lupdate on the .ts files at build time" OFF)
+if(QET_UPDATE_TS)
+  qt5_create_translation(QM_FILES ${CMAKE_SOURCE_DIR} ${TS_FILES})
+endif()
+set_source_files_properties(${TS_FILES} PROPERTIES OUTPUT_LOCATION "${CMAKE_BINARY_DIR}/lang")
 qt5_add_translation(QM_FILES ${TS_FILES})
 
 # als laatse
