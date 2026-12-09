@@ -673,6 +673,7 @@ void Conductor::mouseReleaseEvent(QGraphicsSceneMouseEvent *event)
 */
 void Conductor::hoverEnterEvent(QGraphicsSceneHoverEvent *event) {
 	Q_UNUSED(event);
+	invalidateShapeCache();
 	m_mouse_over = true;
 	update();
 }
@@ -685,6 +686,7 @@ void Conductor::hoverEnterEvent(QGraphicsSceneHoverEvent *event) {
 void Conductor::hoverLeaveEvent(QGraphicsSceneHoverEvent *event) {
 	Q_UNUSED(event);
 	update();
+	invalidateShapeCache();
 	m_mouse_over = false;
 }
 
@@ -905,8 +907,10 @@ void Conductor::removeHandler()
 */
 QRectF Conductor::boundingRect() const
 {
-	QRectF br = shape().boundingRect();
-	return br.adjusted(-10, -10, 10, 10);
+	if (!m_shape_cache_valid) {
+		shape();
+	}
+	return m_bounding_rect_cache;
 }
 
 /**
@@ -916,13 +920,31 @@ QRectF Conductor::boundingRect() const
 */
 QPainterPath Conductor::shape() const
 {
-	QPainterPathStroker pps;
-	pps.setWidth(m_mouse_over? 5 : 1);
-	pps.setJoinStyle(conductor_pen.joinStyle());
+	if (!m_shape_cache_valid)
+	{
+		QPainterPathStroker pps;
+		pps.setWidth(m_mouse_over? 5 : 1);
+		pps.setJoinStyle(conductor_pen.joinStyle());
 
-	QPainterPath shape_(pps.createStroke(path()));
+		m_shape_cache = pps.createStroke(path());
+		m_bounding_rect_cache = m_shape_cache.boundingRect()
+						.adjusted(-10, -10, 10, 10);
+		m_shape_cache_valid = true;
+	}
 
-	return shape_;
+	return m_shape_cache;
+}
+
+/**
+	@brief Conductor::invalidateShapeCache
+	Call it before the path or the hover state change:
+	shape() and boundingRect() are computed again the next time
+	they are asked for.
+*/
+void Conductor::invalidateShapeCache()
+{
+	prepareGeometryChange();
+	m_shape_cache_valid = false;
 }
 
 /**
@@ -1526,7 +1548,7 @@ void Conductor::setPath(const QPainterPath &path)
 	if(path == m_path)
 		return;
 
-	prepareGeometryChange();
+	invalidateShapeCache();
 	m_path = path;
 	update();
 }

@@ -211,8 +211,15 @@ class Conductor : public QGraphicsObject
 		static QBrush conductor_brush;
 		static bool pen_and_brush_initialized;
 		QPainterPath m_path;
+			/// shape() and boundingRect() are asked for very often
+			/// (each repaint, each selection test), so keep them until
+			/// the path or the hover state changes.
+		mutable QPainterPath m_shape_cache;
+		mutable QRectF m_bounding_rect_cache;
+		mutable bool m_shape_cache_valid = false;
 	
 	private:
+		void invalidateShapeCache();
 		void segmentsToPath();
 		void saveProfile(bool = true);
 		void generateConductorPath(const QPointF &, Qet::Orientation, const QPointF &, Qet::Orientation);
