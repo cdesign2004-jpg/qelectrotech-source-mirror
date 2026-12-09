@@ -143,6 +143,11 @@ QString FileElementCollectionItem::localName()
 					setText(nl.name());
 				}
 			}
+				//A folder without qet_directory file, or without name
+				//in it, shows its folder name instead of nothing
+			if (text().isEmpty()) {
+				setText(QDir(fileSystemPath()).dirName());
+			}
 		}
 	}
 	else if (isElement()) {
