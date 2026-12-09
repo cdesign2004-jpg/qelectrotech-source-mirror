@@ -1728,15 +1728,6 @@ void QETDiagramEditor::slot_updateComplexActions()
 			m_edit_selection -> setIcon(QET::Icons::ConductorEdit);
 		}
 	}
-	//several conductors and nothing else: edit their bus and cable
-	else if (selected_conductors_count > 1
-		 && selected_editable == selected_conductors_count)
-	{
-		m_edit_selection -> setEnabled(!ro);
-		m_edit_selection -> setText(tr("Edit the bus and cable of the conductors",
-					       "edit several conductors"));
-		m_edit_selection -> setIcon(QET::Icons::ConductorEdit);
-	}
 	//not an editable item
 	else
 	{

@@ -28,7 +28,6 @@
 #include "qetgraphicsitem/independenttextitem.h"
 #include "qeticons.h"
 #include "titleblock/integrationmovetemplateshandler.h"
-#include "ui/conductorpropertiesdialog.h"
 #include "ui/diagrampropertiesdialog.h"
 #include "ui/multipastedialog.h"
 #include "undocommand/changetitleblockcommand.h"
@@ -1152,26 +1151,7 @@ bool DiagramView::selectedItemHasFocus()
 */
 void DiagramView::editSelection()
 {
-	if (m_diagram -> isReadOnly()) return;
-
-		//Several conductors and nothing else (their texts aside):
-		//edit their bus and cable at once
-	const QList<Conductor *> conductors = m_diagram->selectedConductors().values();
-	bool only_conductors = true;
-	for (QGraphicsItem *qgi : m_diagram->selectedItems())
-	{
-		if (qgi->type() != Conductor::Type
-				&& qgi->type() != ConductorTextItem::Type) {
-			only_conductors = false;
-		}
-	}
-	if (conductors.size() > 1 && only_conductors)
-	{
-		ConductorPropertiesDialog::busAndCableDialog(conductors, this);
-		return;
-	}
-
-	if (m_diagram -> selectedItems().size() != 1 ) return;
+	if (m_diagram -> isReadOnly() || m_diagram -> selectedItems().size() != 1 ) return;
 
 	QGraphicsItem *item = m_diagram->selectedItems().first();
 
