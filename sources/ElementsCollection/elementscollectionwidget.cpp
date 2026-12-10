@@ -104,6 +104,9 @@ void ElementsCollectionWidget::addProject(QETProject *project)
 }
 
 void ElementsCollectionWidget::removeProject(QETProject *project) {
+		//A project closed before the collections are loaded must not
+		//be loaded with them: it is deleted
+	m_waiting_project.removeAll(project);
 	if (m_model)
 		m_model->removeProject(project);
 }
