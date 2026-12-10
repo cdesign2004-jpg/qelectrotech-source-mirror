@@ -675,6 +675,15 @@ void Conductor::mouseDoubleClickEvent(QGraphicsSceneMouseEvent *event) {
 */
 void Conductor::mousePressEvent(QGraphicsSceneMouseEvent *event)
 {
+		//A right click opens the context menu for the current
+		//selection: accept it, else the scene clears the selection
+		//and only this conductor stays selected
+		//(DiagramView::contextMenuEvent selects it if needed)
+	if (event->button() == Qt::RightButton) {
+		event->accept();
+		return;
+	}
+
 	QGraphicsObject::mousePressEvent(event);
 
 	if (event->modifiers() & Qt::ControlModifier)
