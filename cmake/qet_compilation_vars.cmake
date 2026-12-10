@@ -113,6 +113,8 @@ set(QET_SRC_FILES
   ${QET_DIR}/sources/conductorautonumerotation.h
   ${QET_DIR}/sources/busanalyzer.cpp
   ${QET_DIR}/sources/busanalyzer.h
+  ${QET_DIR}/sources/elementupdater.cpp
+  ${QET_DIR}/sources/elementupdater.h
   ${QET_DIR}/sources/conductorbus.cpp
   ${QET_DIR}/sources/conductorbus.h
   ${QET_DIR}/sources/conductornumexport.cpp
@@ -610,6 +612,8 @@ set(QET_SRC_FILES
   ${QET_DIR}/sources/ui/compositetexteditdialog.h
   ${QET_DIR}/sources/ui/buslistdialog.cpp
   ${QET_DIR}/sources/ui/buslistdialog.h
+  ${QET_DIR}/sources/ui/updateelementsdialog.cpp
+  ${QET_DIR}/sources/ui/updateelementsdialog.h
   ${QET_DIR}/sources/ui/conductorpropertiesdialog.cpp
   ${QET_DIR}/sources/ui/conductorpropertiesdialog.h
   ${QET_DIR}/sources/ui/conductorpropertieswidget.cpp

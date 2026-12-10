@@ -1148,6 +1148,17 @@ bool sameDefinition(const QDomElement &a, const QDomElement &b)
 }
 
 /**
+	@brief QETProject::sameElementDefinition
+	@return true if the element definitions a and b are the same, whatever
+	the order of their attributes and the white spaces between nodes.
+*/
+bool QETProject::sameElementDefinition(const QDomElement &a,
+				       const QDomElement &b)
+{
+	return sameDefinition(a, b);
+}
+
+/**
 	@brief QETProject::importElement
 	Import the element represented by location
 	to the embedded collection of this project

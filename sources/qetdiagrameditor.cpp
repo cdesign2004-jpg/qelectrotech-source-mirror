@@ -37,6 +37,8 @@
 #include "recentfiles.h"
 #include "ui/bomexportdialog.h"
 #include "ui/buslistdialog.h"
+#include "ui/updateelementsdialog.h"
+#include "elementupdater.h"
 #include "conductorbus.h"
 #include "ui/diagrampropertieseditordockwidget.h"
 #include "ui/dialogwaiting.h"
@@ -494,6 +496,14 @@ void QETDiagramEditor::setUpActions()
 		}
 	});
 
+		//Update the elements of the project from the collections
+	m_project_update_elements = new QAction(
+				QET::Icons::ViewRefresh,
+				tr("Update the elements from the collections"),
+				this);
+	connect(m_project_update_elements, &QAction::triggered,
+		this, &QETDiagramEditor::updateElementsFromCollections);
+
 		//Show the buses of the project
 	m_project_bus_list = new QAction(QET::Icons::ConductorEdit, tr("Buses of the project"), this);
 	connect(m_project_bus_list, &QAction::triggered, [this]()
@@ -889,6 +899,7 @@ void QETDiagramEditor::setUpMenu()
 	menu_project -> addAction(m_csv_export);
 	menu_project -> addAction(m_project_export_conductor_num);
 	menu_project -> addAction(m_project_bus_list);
+	menu_project -> addAction(m_project_update_elements);
 	menu_project -> addAction(m_terminal_strip_dialog);
 	menu_project -> addAction(m_project_terminalBloc);
 #ifdef QET_EXPORT_PROJECT_DB
@@ -1623,6 +1634,7 @@ void QETDiagramEditor::slot_updateActions()
 	m_csv_export                  -> setEnabled(editable_project);
 	m_project_export_conductor_num-> setEnabled(opened_project);
 	m_project_bus_list            -> setEnabled(opened_project);
+	m_project_update_elements     -> setEnabled(opened_project);
 	m_terminal_strip_dialog       -> setEnabled(editable_project);
 #ifdef QET_EXPORT_PROJECT_DB
 	m_export_project_db           -> setEnabled(editable_project);
@@ -2543,5 +2555,72 @@ void QETDiagramEditor::generateTerminalBlock()
 		QMessageBox::warning(nullptr,
 				     QObject::tr("Error launching qet_tb_generator plugin"),
 				     message);
+	}
+}
+
+/**
+	@brief QETDiagramEditor::updateElementsFromCollections
+	Write in the current project the definitions of the collections for
+	the elements changed since they were imported, then save the project
+	and open it again: the placed elements are built from the new
+	definitions.
+*/
+void QETDiagramEditor::updateElementsFromCollections()
+{
+	QETProject *project = currentProject();
+	ProjectView *project_view = findProject(project);
+	if (!project || !project_view) {
+		return;
+	}
+	const QString title = tr("Update the elements");
+	if (project->isReadOnly()) {
+		QET::QetMessageBox::warning(
+					this, title,
+					tr("The project is read only."));
+		return;
+	}
+
+	QApplication::setOverrideCursor(Qt::WaitCursor);
+	const QList<ElementUpdater::Outdated> outdated =
+			ElementUpdater::outdatedElements(project);
+	QApplication::restoreOverrideCursor();
+	if (outdated.isEmpty()) {
+		QET::QetMessageBox::information(
+					this, title,
+					tr("The elements of the project are up to date "
+					   "with the collections."));
+		return;
+	}
+
+	UpdateElementsDialog dialog(outdated, this);
+	if (dialog.exec() != QDialog::Accepted) {
+		return;
+	}
+	const QList<ElementUpdater::Outdated> checked =
+			dialog.checkedElements();
+	if (checked.isEmpty()) {
+		return;
+	}
+
+	if (project->filePath().isEmpty()) {
+		QET::QetMessageBox::information(
+					this, title,
+					tr("Save the project to a file first."));
+		return;
+	}
+
+	ElementUpdater::update(project, checked);
+	const QETResult result = project_view->save();
+	if (!result.isOk()) {
+		QET::QetMessageBox::critical(this, title, result.errorMessage());
+		return;
+	}
+
+		//Open the project again once its view is deleted
+	const QString file_path = project->filePath();
+	if (closeProject(project)) {
+		QTimer::singleShot(0, this, [this, file_path]() {
+			openAndAddProject(file_path);
+		});
 	}
 }

@@ -25,6 +25,43 @@
     </message>
 </context>
 <context>
+    <name>UpdateElementsDialog</name>
+    <message>
+        <source>Update the elements</source>
+        <translation>エレメントの更新</translation>
+    </message>
+    <message>
+        <source>These elements were changed in the collections since they were added to the project. The checked ones will be updated: the project is saved and opened again.</source>
+        <translation>次のエレメントは、プロジェクトに追加した後にコレクション側で変更されています。チェックしたものを更新します（プロジェクトを保存して開き直します）。</translation>
+    </message>
+    <message>
+        <source>Element</source>
+        <translation>エレメント</translation>
+    </message>
+    <message>
+        <source>Placed</source>
+        <translation>配置数</translation>
+    </message>
+    <message>
+        <source>Collection</source>
+        <translation>コレクション</translation>
+    </message>
+    <message>
+        <source>Note</source>
+        <translation>注意</translation>
+    </message>
+    <message numerus="yes">
+        <source>A terminal moved or was removed: %n conductor(s) will be disconnected</source>
+        <translation>
+            <numerusform>端子が移動または削除されています：%n 本の導体の接続が外れます</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Update</source>
+        <translation>更新</translation>
+    </message>
+</context>
+<context>
     <name>BusListDialog</name>
     <message>
         <source>Buses of the project</source>
@@ -5989,6 +6026,26 @@ Options disponibles :
 </context>
 <context>
     <name>QETDiagramEditor</name>
+    <message>
+        <source>Update the elements from the collections</source>
+        <translation>エレメントをコレクションから更新</translation>
+    </message>
+    <message>
+        <source>Update the elements</source>
+        <translation>エレメントの更新</translation>
+    </message>
+    <message>
+        <source>The project is read only.</source>
+        <translation>プロジェクトは読み取り専用です。</translation>
+    </message>
+    <message>
+        <source>The elements of the project are up to date with the collections.</source>
+        <translation>プロジェクトのエレメントはコレクションと同じです。更新するものはありません。</translation>
+    </message>
+    <message>
+        <source>Save the project to a file first.</source>
+        <translation>先にプロジェクトをファイルに保存してください。</translation>
+    </message>
     <message>
         <source>Make a bus line</source>
         <translation>バス線にする</translation>
