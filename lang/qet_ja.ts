@@ -2,6 +2,29 @@
 <!DOCTYPE TS>
 <TS version="2.1" language="ja_JP">
 <context>
+    <name>ConductorBus</name>
+    <message>
+        <source>Make a bus line</source>
+        <translation>バス線にする</translation>
+    </message>
+    <message>
+        <source>Add conductors to a bus</source>
+        <translation>導体をバスに追加</translation>
+    </message>
+    <message>
+        <source>Remove conductors from their bus</source>
+        <translation>導体をバスから外す</translation>
+    </message>
+    <message>
+        <source>Bundle conductors</source>
+        <translation>導体を束ねる</translation>
+    </message>
+    <message>
+        <source>Dissolve a bus</source>
+        <translation>バスを解除</translation>
+    </message>
+</context>
+<context>
     <name>BusListDialog</name>
     <message>
         <source>Buses of the project</source>
@@ -5936,6 +5959,26 @@ Options disponibles :
 </context>
 <context>
     <name>QETDiagramEditor</name>
+    <message>
+        <source>Make a bus line</source>
+        <translation>バス線にする</translation>
+    </message>
+    <message>
+        <source>Add to the bus</source>
+        <translation>バスに追加</translation>
+    </message>
+    <message>
+        <source>Remove from the bus</source>
+        <translation>バスから外す</translation>
+    </message>
+    <message>
+        <source>Bundle the conductors</source>
+        <translation>導体を束ねてバスにする</translation>
+    </message>
+    <message>
+        <source>Dissolve the bus</source>
+        <translation>バスを解除</translation>
+    </message>
     <message>
         <source>Buses of the project</source>
         <translation>プロジェクトのバス</translation>

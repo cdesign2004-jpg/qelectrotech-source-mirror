@@ -98,6 +98,14 @@ class Conductor : public QGraphicsObject
 		void setPath(const QPainterPath &path);
 		QPainterPath path() const;
 
+			// Bus made of conductors: a trunk and its members
+		bool isBusTrunk() const;
+		bool isBusMember() const;
+		Conductor *busTrunk() const;
+		QList<Conductor *> busConductors() const;
+		QString busName() const;
+		QPainterPath drawnPath() const;
+
 	public:
 		static bool valideXml (QDomElement &);
 		bool fromXml (QDomElement &);
@@ -220,6 +228,10 @@ class Conductor : public QGraphicsObject
 	
 	private:
 		void invalidateShapeCache();
+		void busGeometryChanged();
+		void refreshBus(const QString &bus) const;
+		bool busBreakoutPoints(QPointF &first, QPointF &last) const;
+		QPainterPath busTrunkMiddle() const;
 		void segmentsToPath();
 		void saveProfile(bool = true);
 		void generateConductorPath(const QPointF &, Qet::Orientation, const QPointF &, Qet::Orientation);

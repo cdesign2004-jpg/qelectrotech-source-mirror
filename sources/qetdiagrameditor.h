@@ -156,6 +156,8 @@ class QETDiagramEditor : public QETMainWindow
 		*m_cut,                     ///< Cut selection to clipboard
 		*m_copy;                    ///< Copy selection to clipboard
 		
+		QList<QAction *> m_bus_actions; ///< Edit the buses made of conductors
+
 		QActionGroup
 		m_row_column_actions_group, /// Action related to add/remove rows/column in diagram
 		m_selection_actions_group,  ///Action related to edit a selected item

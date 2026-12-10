@@ -97,6 +97,10 @@ class ConductorProperties
 		m_bus,
 		m_cable;
 
+			/// True for the trunk of a bus made of conductors: the
+			/// conductors of the same m_bus are drawn along it
+		bool m_bus_trunk = false;
+
 		int
 		text_size,
 		m_dash_size = 1;

@@ -113,6 +113,8 @@ set(QET_SRC_FILES
   ${QET_DIR}/sources/conductorautonumerotation.h
   ${QET_DIR}/sources/busanalyzer.cpp
   ${QET_DIR}/sources/busanalyzer.h
+  ${QET_DIR}/sources/conductorbus.cpp
+  ${QET_DIR}/sources/conductorbus.h
   ${QET_DIR}/sources/conductornumexport.cpp
   ${QET_DIR}/sources/conductornumexport.h
   ${QET_DIR}/sources/conductorprofile.cpp

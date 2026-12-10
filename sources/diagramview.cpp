@@ -1203,6 +1203,7 @@ QList<QAction *> DiagramView::contextMenuActions() const
 			list << m_multi_paste;
 			list << m_separators.at(0);
 			list << qde->m_conductor_reset;
+			list << qde->m_bus_actions;
 			list << m_separators.at(1);
 			list << qde->m_selection_actions_group.actions();
 			list << m_separators.at(2);

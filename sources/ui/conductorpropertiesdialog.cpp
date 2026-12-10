@@ -65,12 +65,22 @@ void ConductorPropertiesDialog::PropertiesDialog(Conductor *conductor,
 {
 	ConductorPropertiesDialog cpd (conductor, parent);
 
-	if (cpd.exec() == QDialog::Rejected
-			|| cpd.properties() == conductor->properties()) return;
+	if (cpd.exec() == QDialog::Rejected) return;
+
+		//The bus of a conductor is not edited here: each conductor
+		//keeps its own bus and trunk state
+	const auto withOwnBus = [&cpd](Conductor *c)
+	{
+		ConductorProperties p = cpd.properties();
+		p.m_bus = c->properties().m_bus;
+		p.m_bus_trunk = c->properties().m_bus_trunk;
+		return p;
+	};
+	if (withOwnBus(conductor) == conductor->properties()) return;
 
 	QVariant old_value, new_value;
 	old_value.setValue(conductor->properties());
-	new_value.setValue(cpd.properties());
+	new_value.setValue(withOwnBus(conductor));
 
 	QPropertyUndoCommand *undo = new QPropertyUndoCommand(conductor, "properties", old_value, new_value);
 	undo->setText(tr("Modifier les propriétés d'un conducteur", "undo caption"));
@@ -82,6 +92,7 @@ void ConductorPropertiesDialog::PropertiesDialog(Conductor *conductor,
 		foreach (Conductor *potential_conductor, conductor->relatedPotentialConductors())
 		{
 			old_value.setValue(potential_conductor->properties());
+			new_value.setValue(withOwnBus(potential_conductor));
 			new QPropertyUndoCommand (potential_conductor, "properties", old_value, new_value, undo);
 		}
 	}

@@ -37,6 +37,7 @@
 #include "recentfiles.h"
 #include "ui/bomexportdialog.h"
 #include "ui/buslistdialog.h"
+#include "conductorbus.h"
 #include "ui/diagrampropertieseditordockwidget.h"
 #include "ui/dialogwaiting.h"
 #include "undocommand/addelementtextcommand.h"
@@ -341,6 +342,32 @@ void QETDiagramEditor::setUpActions()
 		//Reset conductor path
 	m_conductor_reset = new QAction(QET::Icons::ConductorSettings,     tr("Réinitialiser les conducteurs"),        this);
 	m_conductor_reset->setShortcut(Qt::CTRL | Qt::Key_K);
+
+		//Buses made of conductors
+	const QList<QPair<ConductorBus::Action, QString>> bus_actions {
+		{ConductorBus::MakeTrunk, tr("Make a bus line")},
+		{ConductorBus::AddToBus, tr("Add to the bus")},
+		{ConductorBus::RemoveFromBus, tr("Remove from the bus")},
+		{ConductorBus::Bundle, tr("Bundle the conductors")},
+		{ConductorBus::Dissolve, tr("Dissolve the bus")}};
+	for (const auto &pair : bus_actions)
+	{
+		auto action = new QAction(QET::Icons::ConductorSettings, pair.second, this);
+		const ConductorBus::Action bus_action = pair.first;
+		connect(action, &QAction::triggered, [this, bus_action]()
+		{
+			DiagramView *dv = currentDiagramView();
+			if (!dv || dv->diagram()->isReadOnly()) {
+				return;
+			}
+			Diagram *d = dv->diagram();
+			if (QUndoCommand *undo = ConductorBus::apply(
+					bus_action, d->selectedConductors().values())) {
+				d->undoStack().push(undo);
+			}
+		});
+		m_bus_actions << action;
+	}
 	m_conductor_reset->setStatusTip(tr("Recalcule les chemins des conducteurs sans tenir compte des modifications", "status bar tip"));
 	connect(m_conductor_reset, &QAction::triggered, [this]() {
 		if (DiagramView *dv = currentDiagramView())
@@ -842,6 +869,7 @@ void QETDiagramEditor::setUpMenu()
 	menu_edition -> addActions(m_selection_actions_group.actions());
 	menu_edition -> addSeparator();
 	menu_edition -> addAction(m_conductor_reset);
+	menu_edition -> addActions(m_bus_actions);
 	menu_edition -> addSeparator();
 	menu_edition -> addAction(m_edit_diagram_properties);
 	menu_edition -> addActions(m_row_column_actions_group.actions());
@@ -1652,6 +1680,7 @@ void QETDiagramEditor::slot_updateComplexActions()
 			    << m_rotate_selection
 			    << m_edit_selection
 			    << m_group_selected_texts;
+		action_list << m_bus_actions;
 		for(QAction *action : action_list)
 			action->setEnabled(false);
 
@@ -1661,6 +1690,18 @@ void QETDiagramEditor::slot_updateComplexActions()
 	Diagram *diagram_ = dv->diagram();
 	DiagramContent dc(diagram_);
 	bool ro = diagram_->isReadOnly();
+
+	const QList<Conductor *> selected_conductors =
+			diagram_->selectedConductors().values();
+	const QList<ConductorBus::Action> bus_order {
+		ConductorBus::MakeTrunk, ConductorBus::AddToBus,
+		ConductorBus::RemoveFromBus, ConductorBus::Bundle,
+		ConductorBus::Dissolve};
+	for (int i = 0 ; i < m_bus_actions.size() ; ++i) {
+		m_bus_actions.at(i)->setEnabled(
+					!ro && ConductorBus::canApply(bus_order.at(i),
+								      selected_conductors));
+	}
 
 
 	//Number of selected conductors

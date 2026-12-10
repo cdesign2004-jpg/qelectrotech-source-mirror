@@ -542,7 +542,30 @@ void Conductor::paint(QPainter *painter, const QStyleOptionGraphicsItem *options
 	painter -> setPen(final_conductor_pen);
 
 		//Draw the conductor
-	painter -> drawPath(path());
+	painter -> drawPath(drawnPath());
+		//The trunk of a bus: a thick line between its breakout points
+		//and the name of the bus
+	if (isBusTrunk())
+	{
+		QPen trunk_pen = final_conductor_pen;
+		trunk_pen.setStyle(Qt::SolidLine);
+		trunk_pen.setWidthF(final_conductor_pen.widthF() + 4);
+		const QPainterPath middle = busTrunkMiddle();
+		painter->save();
+		painter->setPen(trunk_pen);
+		painter->drawPath(middle);
+		const QString name = busName();
+		if (!name.isEmpty() && middle.length() > 0)
+		{
+			QFont font = painter->font();
+			font.setPointSizeF(8);
+			painter->setFont(font);
+			const QPointF mid = middle.pointAtPercent(0.5);
+			const QRectF text_rect(mid.x() - 100, mid.y() - 18, 200, 14);
+			painter->drawText(text_rect, Qt::AlignCenter, name);
+		}
+		painter->restore();
+	}
 		//Draw the second color
 	if(m_properties.m_bicolor)
 	{
@@ -553,11 +576,11 @@ void Conductor::paint(QPainter *painter, const QStyleOptionGraphicsItem *options
 		final_conductor_pen.setDashPattern(dash_pattern);
 		painter->save();
 		painter->setPen(final_conductor_pen);
-		painter->drawPath(path());
+		painter->drawPath(drawnPath());
 		painter->restore();
 	}
 
-	if (m_properties.type == ConductorProperties::Single) {
+	if (m_properties.type == ConductorProperties::Single && !isBusMember()) {
 		painter -> setBrush(final_conductor_color);
 		m_properties.singleLineProperties.draw(
 			painter,
@@ -879,6 +902,11 @@ void Conductor::handlerMouseReleaseEvent(QetGraphicsHandlerItem *qghi, QGraphics
 */
 void Conductor::addHandler()
 {
+		//A member of a bus is drawn along the trunk: its own path can't
+		//be edited
+	if (isBusMember()) {
+		return;
+	}
 	if (m_handler_vector.isEmpty() && scene())
 	{
 		m_handler_vector = QetGraphicsHandlerItem::handlerForPoint(mapToScene(handlerPoints()), QETUtils::graphicsHandlerSize(this));
@@ -930,10 +958,16 @@ QPainterPath Conductor::shape() const
 		QPainterPathStroker pps;
 		pps.setWidth(m_mouse_over? 5 : 1);
 		pps.setJoinStyle(conductor_pen.joinStyle());
+			//A bus trunk is drawn thick: it can be grabbed anywhere
+			//on its visible width
+		if (isBusTrunk()) {
+			pps.setWidth(m_mouse_over? 12 : 8);
+		}
 
-		m_shape_cache = pps.createStroke(path());
+		m_shape_cache = pps.createStroke(drawnPath());
+		const qreal margin = isBusTrunk() ? 30 : 10;
 		m_bounding_rect_cache = m_shape_cache.boundingRect()
-						.adjusted(-10, -10, 10, 10);
+				.adjusted(-margin, -margin, margin, margin);
 		m_shape_cache_valid = true;
 	}
 
@@ -1556,6 +1590,9 @@ void Conductor::setPath(const QPainterPath &path)
 	invalidateShapeCache();
 	m_path = path;
 	update();
+	if (isBusTrunk()) {
+		refreshBus(m_properties.m_bus);
+	}
 }
 
 QPainterPath Conductor::path() const
@@ -1610,6 +1647,8 @@ void Conductor::setProperties(const ConductorProperties &property)
 	if (m_properties == property) return;
 
 	QString formula = m_properties.m_formula;
+	const QString old_bus = m_properties.m_bus;
+	invalidateShapeCache();
 	m_properties = property;
 
 	if (!m_properties.m_formula.isEmpty())
@@ -1633,7 +1672,7 @@ void Conductor::setProperties(const ConductorProperties &property)
 	m_text_item->setFont(font);
 	m_text_item->setColor(m_properties.text_color);
 
-	if (m_properties.type != ConductorProperties::Multi)
+	if (m_properties.type != ConductorProperties::Multi || isBusMember())
 		m_text_item->setVisible(false);
 	else
 		m_text_item->setVisible(m_properties.m_show_text);
@@ -1641,7 +1680,254 @@ void Conductor::setProperties(const ConductorProperties &property)
 	calculateTextItemPosition();
 	update();
 
+	if (old_bus != m_properties.m_bus) {
+		refreshBus(old_bus);
+	}
+	refreshBus(m_properties.m_bus);
+	if (isBusMember()) {
+		removeHandler();
+	}
+
 	emit propertiesChange();
+}
+
+/**
+	@brief Conductor::isBusTrunk
+	@return true if this conductor is the trunk of a bus
+*/
+bool Conductor::isBusTrunk() const
+{
+	return m_properties.m_bus_trunk && !m_properties.m_bus.isEmpty();
+}
+
+/**
+	@brief Conductor::isBusMember
+	@return true if this conductor is in a bus and is not its trunk
+*/
+bool Conductor::isBusMember() const
+{
+	return !m_properties.m_bus.isEmpty() && !m_properties.m_bus_trunk;
+}
+
+/**
+	@brief Conductor::busConductors
+	@return every conductor of the diagram in the bus of this conductor,
+	this one included
+*/
+QList<Conductor *> Conductor::busConductors() const
+{
+	QList<Conductor *> list;
+	if (m_properties.m_bus.isEmpty() || !diagram()) {
+		return list;
+	}
+	for (Conductor *c : diagram()->conductors())
+	{
+		if (c->m_properties.m_bus == m_properties.m_bus) {
+			list << c;
+		}
+	}
+	return list;
+}
+
+/**
+	@brief Conductor::busTrunk
+	@return the trunk of the bus of this conductor, or nullptr
+*/
+Conductor *Conductor::busTrunk() const
+{
+	if (isBusTrunk()) {
+		return const_cast<Conductor *>(this);
+	}
+	if (m_properties.m_bus.isEmpty() || !diagram()) {
+		return nullptr;
+	}
+	for (Conductor *c : diagram()->conductors())
+	{
+		if (c->isBusTrunk() && c->m_properties.m_bus == m_properties.m_bus) {
+			return c;
+		}
+	}
+	return nullptr;
+}
+
+/**
+	@brief Conductor::busName
+	@return the name of the bus of this conductor: the labels of the
+	elements at both ends of its trunk, joined by "-"
+*/
+QString Conductor::busName() const
+{
+	const Conductor *trunk = busTrunk();
+	if (!trunk || !trunk->terminal1 || !trunk->terminal2) {
+		return QString();
+	}
+	return BusAnalyzer::entryLabel(trunk->terminal1->parentElement())
+			+ QLatin1Char('-')
+			+ BusAnalyzer::entryLabel(trunk->terminal2->parentElement());
+}
+
+/**
+	@brief Conductor::busBreakoutPoints
+	The conductors of a bus leave the trunk at two breakout points, near
+	both ends of the trunk.
+	@param first : the breakout point near terminal1 of the trunk,
+	in scene coordinates
+	@param last : the breakout point near terminal2 of the trunk,
+	in scene coordinates
+	@return false if this conductor is not a trunk
+*/
+bool Conductor::busBreakoutPoints(QPointF &first, QPointF &last) const
+{
+	if (!isBusTrunk()) {
+		return false;
+	}
+	const QPainterPath p = path();
+	const qreal length = p.length();
+	if (length <= 0) {
+		first = last = mapToScene(p.pointAtPercent(0));
+		return true;
+	}
+	const qreal distance = qMin(30.0, length / 3);
+	first = mapToScene(p.pointAtPercent(p.percentAtLength(distance)));
+	last = mapToScene(p.pointAtPercent(p.percentAtLength(length - distance)));
+	return true;
+}
+
+/**
+	@brief Conductor::busTrunkMiddle
+	@return the part of the path of this trunk between its breakout
+	points, in item coordinates
+*/
+QPainterPath Conductor::busTrunkMiddle() const
+{
+	QPainterPath middle;
+	const QPainterPath p = path();
+	const qreal length = p.length();
+	if (!isBusTrunk() || length <= 0) {
+		return middle;
+	}
+	const qreal distance = qMin(30.0, length / 3);
+	const qreal from = distance;
+	const qreal to = length - distance;
+
+	const QList<QPolygonF> polygons = p.toSubpathPolygons();
+	if (polygons.isEmpty()) {
+		return middle;
+	}
+	const QPolygonF polygon = polygons.first();
+	qreal walked = 0;
+	bool started = false;
+	for (int i = 1 ; i < polygon.size() ; ++i)
+	{
+		const QPointF a = polygon.at(i-1);
+		const QPointF b = polygon.at(i);
+		const qreal segment = QLineF(a, b).length();
+		if (segment <= 0) {
+			continue;
+		}
+		const qreal seg_from = qMax(from, walked);
+		const qreal seg_to = qMin(to, walked + segment);
+		if (seg_from < seg_to)
+		{
+			const QPointF start = a + (b - a) * ((seg_from - walked) / segment);
+			const QPointF end = a + (b - a) * ((seg_to - walked) / segment);
+			if (!started) {
+				middle.moveTo(start);
+				started = true;
+			}
+			middle.lineTo(end);
+		}
+		walked += segment;
+	}
+	return middle;
+}
+
+/**
+	@brief Conductor::drawnPath
+	@return the path drawn for this conductor, in item coordinates.
+	A member of a bus is drawn from each of its terminals to the nearest
+	breakout point of the trunk; the part along the trunk is not drawn.
+	Any other conductor is drawn along its own path.
+*/
+QPainterPath Conductor::drawnPath() const
+{
+	if (!isBusMember()) {
+		return path();
+	}
+	Conductor *trunk = busTrunk();
+	QPointF b_first, b_last;
+	if (!trunk || !trunk->busBreakoutPoints(b_first, b_last)) {
+		return path();
+	}
+
+	const QList<QPolygonF> polygons = path().toSubpathPolygons();
+	if (polygons.isEmpty() || polygons.first().size() < 2) {
+		return path();
+	}
+	const QPolygonF polygon = polygons.first();
+	const QPointF start = mapToScene(polygon.first());
+	const QPointF end = mapToScene(polygon.last());
+
+		//A short lead out of each terminal, along the first and the last
+		//segment of the path
+	const auto lead = [](const QPointF &from, const QPointF &toward)
+	{
+		const QLineF line(from, toward);
+		if (line.length() <= 0) {
+			return from;
+		}
+		QLineF unit = line.unitVector();
+		unit.setLength(qMin(10.0, line.length()));
+		return unit.p2();
+	};
+	const QPointF start_lead = lead(start, mapToScene(polygon.at(1)));
+	const QPointF end_lead = lead(end, mapToScene(polygon.at(polygon.size() - 2)));
+
+		//Each end of the member goes to the nearest breakout point
+	const qreal straight = QLineF(start, b_first).length()
+			+ QLineF(end, b_last).length();
+	const qreal crossed = QLineF(start, b_last).length()
+			+ QLineF(end, b_first).length();
+	const QPointF start_to = straight <= crossed ? b_first : b_last;
+	const QPointF end_to = straight <= crossed ? b_last : b_first;
+
+	QPainterPath drawn;
+	drawn.moveTo(mapFromScene(start));
+	drawn.lineTo(mapFromScene(start_lead));
+	drawn.lineTo(mapFromScene(start_to));
+	drawn.moveTo(mapFromScene(end));
+	drawn.lineTo(mapFromScene(end_lead));
+	drawn.lineTo(mapFromScene(end_to));
+	return drawn;
+}
+
+/**
+	@brief Conductor::busGeometryChanged
+	The trunk of the bus of this conductor moved or changed: draw this
+	conductor again.
+*/
+void Conductor::busGeometryChanged()
+{
+	invalidateShapeCache();
+	update();
+}
+
+/**
+	@brief Conductor::refreshBus
+	Draw again every conductor of bus
+	@param bus
+*/
+void Conductor::refreshBus(const QString &bus) const
+{
+	if (bus.isEmpty() || !diagram()) {
+		return;
+	}
+	for (Conductor *c : diagram()->conductors())
+	{
+		if (c != this && c->m_properties.m_bus == bus) {
+			c->busGeometryChanged();
+		}
+	}
 }
 
 /**
