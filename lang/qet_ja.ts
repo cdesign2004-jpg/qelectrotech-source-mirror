@@ -841,6 +841,18 @@ Note: These options DO NOT allow or block Auto Numberings, only their Update Pol
 </context>
 <context>
     <name>Conductor</name>
+    <message numerus="yes">
+        <source>Bus: %1, %n wire(s)</source>
+        <translation>
+            <numerusform>バス：%1、%n 本</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>Bus: %1, %2 wires (%n conductor(s) bundled)</source>
+        <translation>
+            <numerusform>バス：%1、%2 本（束ねた線は %n 本）</numerusform>
+        </translation>
+    </message>
     <message>
         <source>Bus: %1</source>
         <translation>バス：%1</translation>
@@ -860,6 +872,24 @@ Note: These options DO NOT allow or block Auto Numberings, only their Update Pol
 </context>
 <context>
     <name>ConductorPropertiesDialog</name>
+    <message>
+        <source>Bus</source>
+        <translation>バス</translation>
+    </message>
+    <message>
+        <source>Name:</source>
+        <translation>名前：</translation>
+    </message>
+    <message numerus="yes">
+        <source>Auto (%n conductor(s) bundled)</source>
+        <translation>
+            <numerusform>自動（束ねた線 %n 本）</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Number of wires:</source>
+        <translation>本数：</translation>
+    </message>
     <message>
         <location filename="../sources/ui/conductorpropertiesdialog.ui" line="14"/>
         <source>Éditer les propriétés d&apos;un conducteur</source>

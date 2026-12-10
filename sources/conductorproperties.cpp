@@ -288,6 +288,9 @@ void ConductorProperties::toXml(QDomElement &e) const
 	if (m_bus_trunk) {
 		e.setAttribute("bus_trunk", "true");
 	}
+	if (m_bus_wires > 0) {
+		e.setAttribute("bus_wires", QString::number(m_bus_wires));
+	}
 	e.setAttribute("function", m_function);
 	e.setAttribute("tension_protocol", m_tension_protocol);
 	e.setAttribute("conductor_color", m_wire_color);
@@ -348,6 +351,7 @@ void ConductorProperties::fromXml(QDomElement &e)
 	m_cable              = e.attribute("cable");
 	m_bus                = e.attribute("bus");
 	m_bus_trunk          = e.attribute("bus_trunk") == QLatin1String("true");
+	m_bus_wires          = qMax(0, e.attribute("bus_wires").toInt());
 	m_function           = e.attribute("function");
 	m_tension_protocol   = e.attribute("tension_protocol");
 	m_wire_color         = e.attribute("conductor_color");
@@ -782,6 +786,7 @@ bool ConductorProperties::operator==(const ConductorProperties &other) const
 		other.m_cable == m_cable &&\
 		other.m_bus == m_bus &&\
 		other.m_bus_trunk == m_bus_trunk &&\
+		other.m_bus_wires == m_bus_wires &&\
 		other.m_function == m_function &&\
 		other.m_tension_protocol == m_tension_protocol &&\
 		other.m_wire_color == m_wire_color && \

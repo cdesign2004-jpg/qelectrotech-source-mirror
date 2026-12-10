@@ -100,6 +100,9 @@ class ConductorProperties
 			/// True for the trunk of a bus made of conductors: the
 			/// conductors of the same m_bus are drawn along it
 		bool m_bus_trunk = false;
+			/// Number of wires of the bus, set on its trunk.
+			/// 0: not set, the bundled conductors are counted
+		int m_bus_wires = 0;
 
 		int
 		text_size,

@@ -554,7 +554,7 @@ void Conductor::paint(QPainter *painter, const QStyleOptionGraphicsItem *options
 		painter->save();
 		painter->setPen(trunk_pen);
 		painter->drawPath(middle);
-		const QString name = busName();
+		const QString name = busCaption();
 		if (!name.isEmpty() && middle.length() > 0)
 		{
 			QFont font = painter->font();
@@ -709,6 +709,18 @@ void Conductor::hoverEnterEvent(QGraphicsSceneHoverEvent *event) {
 	Q_UNUSED(event);
 	if (BusAnalyzer::isBusLine(this)) {
 		setToolTip(tr("Bus: %1").arg(BusAnalyzer::busOf(this).name));
+	}
+	else if (busTrunk())
+	{
+		const int bundled = busConductors().size();
+		if (busWires() == bundled) {
+			setToolTip(tr("Bus: %1, %n wire(s)", nullptr, bundled)
+				   .arg(busName()));
+		} else {
+			setToolTip(tr("Bus: %1, %2 wires (%n conductor(s) bundled)",
+				      nullptr, bundled)
+				   .arg(busName()).arg(busWires()));
+		}
 	}
 	invalidateShapeCache();
 	m_mouse_over = true;
@@ -1773,6 +1785,38 @@ QString Conductor::busName() const
 	return BusAnalyzer::entryLabel(trunk->terminal1->parentElement())
 			+ QLatin1Char('-')
 			+ BusAnalyzer::entryLabel(trunk->terminal2->parentElement());
+}
+
+/**
+	@brief Conductor::busWires
+	@return the number of wires of the bus of this conductor: the number
+	set on its trunk, else the number of bundled conductors.
+	0 if this conductor is not in a bus made of conductors.
+*/
+int Conductor::busWires() const
+{
+	const Conductor *trunk = busTrunk();
+	if (!trunk) {
+		return 0;
+	}
+	if (trunk->m_properties.m_bus_wires > 0) {
+		return trunk->m_properties.m_bus_wires;
+	}
+	return trunk->busConductors().size();
+}
+
+/**
+	@brief Conductor::busCaption
+	@return the text drawn along the trunk of the bus:
+	its name and its number of wires, e.g. "CN1-CN2 [3]"
+*/
+QString Conductor::busCaption() const
+{
+	const QString name = busName();
+	if (name.isEmpty()) {
+		return name;
+	}
+	return name + QStringLiteral(" [%1]").arg(busWires());
 }
 
 /**

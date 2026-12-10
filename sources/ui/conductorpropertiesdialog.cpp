@@ -24,6 +24,11 @@
 #include "conductorpropertieswidget.h"
 #include "ui_conductorpropertiesdialog.h"
 
+#include <QFormLayout>
+#include <QGroupBox>
+#include <QLabel>
+#include <QSpinBox>
+
 /**
 	@brief ConductorPropertiesDialog::ConductorPropertiesDialog
 	Constructor
@@ -44,6 +49,23 @@ ConductorPropertiesDialog::ConductorPropertiesDialog(
 		m_cpw->setDisabledShowText();
 	}
 	ui -> main_layout -> insertWidget(0, m_cpw);
+
+		//The bus made of conductors: its number of wires is kept
+		//on its trunk, whichever conductor of the bus is edited
+	if (Conductor *trunk = conductor->busTrunk())
+	{
+		auto group = new QGroupBox(tr("Bus"), this);
+		auto layout = new QFormLayout(group);
+		layout->addRow(tr("Name:"), new QLabel(conductor->busName(), group));
+		m_bus_wires_sb = new QSpinBox(group);
+		m_bus_wires_sb->setRange(0, 999);
+		m_bus_wires_sb->setSpecialValueText(
+					tr("Auto (%n conductor(s) bundled)", nullptr,
+					   conductor->busConductors().size()));
+		m_bus_wires_sb->setValue(trunk->properties().m_bus_wires);
+		layout->addRow(tr("Number of wires:"), m_bus_wires_sb);
+		ui -> main_layout -> insertWidget(1, group);
+	}
 }
 
 /**
@@ -74,29 +96,56 @@ void ConductorPropertiesDialog::PropertiesDialog(Conductor *conductor,
 		ConductorProperties p = cpd.properties();
 		p.m_bus = c->properties().m_bus;
 		p.m_bus_trunk = c->properties().m_bus_trunk;
+		p.m_bus_wires = c->properties().m_bus_wires;
 		return p;
 	};
-	if (withOwnBus(conductor) == conductor->properties()) return;
 
-	QVariant old_value, new_value;
-	old_value.setValue(conductor->properties());
-	new_value.setValue(withOwnBus(conductor));
-
-	QPropertyUndoCommand *undo = new QPropertyUndoCommand(conductor, "properties", old_value, new_value);
-	undo->setText(tr("Modifier les propriétés d'un conducteur", "undo caption"));
-
-	if (!conductor->relatedPotentialConductors().isEmpty() && cpd.applyAll())
+		//The new properties of each edited conductor, in order
+	QList<Conductor *> edited {conductor};
+	QHash<Conductor *, ConductorProperties> new_properties;
+	new_properties.insert(conductor, withOwnBus(conductor));
+	const bool several = !conductor->relatedPotentialConductors().isEmpty()
+			     && cpd.applyAll();
+	if (several)
 	{
-		undo->setText(tr("Modifier les propriétés de plusieurs conducteurs", "undo caption"));
-
-		foreach (Conductor *potential_conductor, conductor->relatedPotentialConductors())
+		for (Conductor *potential_conductor :
+		     conductor->relatedPotentialConductors())
 		{
-			old_value.setValue(potential_conductor->properties());
-			new_value.setValue(withOwnBus(potential_conductor));
-			new QPropertyUndoCommand (potential_conductor, "properties", old_value, new_value, undo);
+			edited << potential_conductor;
+			new_properties.insert(potential_conductor,
+					      withOwnBus(potential_conductor));
 		}
 	}
 
+	if (Conductor *trunk = conductor->busTrunk())
+	{
+		if (!new_properties.contains(trunk)) {
+			edited << trunk;
+			new_properties.insert(trunk, trunk->properties());
+		}
+		new_properties[trunk].m_bus_wires = cpd.busWires();
+	}
+
+	auto undo = new QUndoCommand(
+			several ? tr("Modifier les propriétés de plusieurs conducteurs",
+				     "undo caption")
+				: tr("Modifier les propriétés d'un conducteur",
+				     "undo caption"));
+	for (Conductor *c : edited)
+	{
+		if (new_properties.value(c) == c->properties()) {
+			continue;
+		}
+		QVariant old_value, new_value;
+		old_value.setValue(c->properties());
+		new_value.setValue(new_properties.value(c));
+		new QPropertyUndoCommand(c, "properties", old_value, new_value, undo);
+	}
+
+	if (!undo->childCount()) {
+		delete undo;
+		return;
+	}
 	conductor->diagram()->undoStack().push(undo);
 }
 
@@ -118,4 +167,14 @@ ConductorProperties ConductorPropertiesDialog::properties() const
 bool ConductorPropertiesDialog::applyAll() const
 {
 	return ui -> m_apply_all_cb -> isChecked();
+}
+
+/**
+	@brief ConductorPropertiesDialog::busWires
+	@return the number of wires of the bus of the edited conductor:
+	0 when it is not set or the conductor is not in a bus
+*/
+int ConductorPropertiesDialog::busWires() const
+{
+	return m_bus_wires_sb ? m_bus_wires_sb->value() : 0;
 }
