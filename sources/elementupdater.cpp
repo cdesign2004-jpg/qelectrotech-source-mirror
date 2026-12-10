@@ -88,13 +88,15 @@ QSet<QString> definitionTerminals(const QDomElement &definition)
 /**
 	@brief ElementUpdater::outdatedElements
 	@param project
-	@return the elements imported in project whose definition differs
-	from the one in the collections
+	@return the elements imported in project found in the collections:
+	first the ones whose definition differs from the one in the
+	collections, then the placed ones with the same definition
+	(changed is false)
 */
 QList<ElementUpdater::Outdated> ElementUpdater::outdatedElements(
 		QETProject *project)
 {
-	QList<Outdated> list;
+	QList<Outdated> list, same_list;
 	if (!project) {
 		return list;
 	}
@@ -107,15 +109,15 @@ QList<ElementUpdater::Outdated> ElementUpdater::outdatedElements(
 			continue;
 		}
 		const ElementsLocation source = sourceOf(embedded);
-		if (source.isNull()
-				|| QETProject::sameElementDefinition(embedded.xml(),
-								     source.xml())) {
+		if (source.isNull()) {
 			continue;
 		}
 
 		Outdated outdated;
 		outdated.embedded = embedded;
 		outdated.source = source;
+		outdated.changed = !QETProject::sameElementDefinition(
+					   embedded.xml(), source.xml());
 
 		const QSet<QString> new_terminals = definitionTerminals(source.xml());
 		for (Diagram *diagram : project->diagrams())
@@ -134,16 +136,21 @@ QList<ElementUpdater::Outdated> ElementUpdater::outdatedElements(
 						xml.attribute(QStringLiteral("x")).toDouble(),
 						xml.attribute(QStringLiteral("y")).toDouble(),
 						xml.attribute(QStringLiteral("orientation")).toInt());
-					if (!new_terminals.contains(key)) {
+					if (outdated.changed
+							&& !new_terminals.contains(key)) {
 						outdated.lost_conductors +=
 								terminal->conductors().size();
 					}
 				}
 			}
 		}
-		list << outdated;
+		if (outdated.changed) {
+			list << outdated;
+		} else if (outdated.placed) {
+			same_list << outdated;
+		}
 	}
-	return list;
+	return list + same_list;
 }
 
 /**
@@ -151,10 +158,13 @@ QList<ElementUpdater::Outdated> ElementUpdater::outdatedElements(
 	Write the definitions of the collections in the project, for elements.
 	@param project
 	@param elements
+	@param reset_texts : true to create the texts of the placed elements
+	again from the new definitions (see Element::resetDynamicTexts())
 	@return the number of definitions written
 */
 int ElementUpdater::update(QETProject *project,
-			   const QList<Outdated> &elements)
+			   const QList<Outdated> &elements,
+			   bool reset_texts)
 {
 	int count = 0;
 	for (const Outdated &outdated : elements)
@@ -162,16 +172,34 @@ int ElementUpdater::update(QETProject *project,
 		if (outdated.embedded.project() != project) {
 			continue;
 		}
-		const QUuid old_uuid = outdated.embedded.uuid();
-		QDomDocument document;
-		document.appendChild(document.importNode(outdated.source.xml(),
-							 true));
-		if (outdated.embedded.setXml(document))
+		if (outdated.changed)
 		{
+			const QUuid old_uuid = outdated.embedded.uuid();
+			QDomDocument document;
+			document.appendChild(document.importNode(
+						     outdated.source.xml(), true));
+			if (!outdated.embedded.setXml(document)) {
+				continue;
+			}
 			ElementPictureFactory::instance()->forget(old_uuid);
 			ElementPictureFactory::instance()->forget(
 						outdated.embedded.uuid());
-			++count;
+		}
+
+		if (!reset_texts) {
+			count += outdated.changed ? 1 : 0;
+			continue;
+		}
+		++count;
+		const QDomElement definition = outdated.embedded.xml();
+		for (Diagram *diagram : project->diagrams())
+		{
+			for (Element *element : diagram->elements())
+			{
+				if (element->location() == outdated.embedded) {
+					element->resetDynamicTexts(definition);
+				}
+			}
 		}
 	}
 	if (count) {

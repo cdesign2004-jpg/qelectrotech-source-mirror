@@ -27,12 +27,20 @@
 <context>
     <name>UpdateElementsDialog</name>
     <message>
+        <source>Same definition: only the texts can be created again</source>
+        <translation>定義は同じです（テキストの作り直しだけできます）</translation>
+    </message>
+    <message>
+        <source>Also create the texts of the placed elements again from the definitions (position, font, shown information). Texts moved or added by hand on the diagram are lost.</source>
+        <translation>配置済みエレメントのテキストも定義から作り直す（位置・フォント・表示する項目）。図面上で手で動かしたり追加したりしたテキストは元に戻ります。</translation>
+    </message>
+    <message>
         <source>Update the elements</source>
         <translation>エレメントの更新</translation>
     </message>
     <message>
-        <source>These elements were changed in the collections since they were added to the project. The checked ones will be updated: the project is saved and opened again.</source>
-        <translation>次のエレメントは、プロジェクトに追加した後にコレクション側で変更されています。チェックしたものを更新します（プロジェクトを保存して開き直します）。</translation>
+        <source>The checked elements are updated from the collections: the project is saved and opened again. The elements changed in the collections since they were added to the project are checked.</source>
+        <translation>チェックしたエレメントをコレクションから更新します（プロジェクトを保存して開き直します）。プロジェクトに追加した後にコレクション側で変更されたものには、最初からチェックが付いています。</translation>
     </message>
     <message>
         <source>Element</source>
@@ -6039,8 +6047,8 @@ Options disponibles :
         <translation>プロジェクトは読み取り専用です。</translation>
     </message>
     <message>
-        <source>The elements of the project are up to date with the collections.</source>
-        <translation>プロジェクトのエレメントはコレクションと同じです。更新するものはありません。</translation>
+        <source>No element of the project was found in the collections.</source>
+        <translation>プロジェクトのエレメントは、コレクションに見つかりませんでした。</translation>
     </message>
     <message>
         <source>Save the project to a file first.</source>

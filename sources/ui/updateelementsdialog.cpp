@@ -17,6 +17,7 @@
 */
 #include "updateelementsdialog.h"
 
+#include <QCheckBox>
 #include <QDialogButtonBox>
 #include <QHeaderView>
 #include <QLabel>
@@ -39,10 +40,10 @@ UpdateElementsDialog::UpdateElementsDialog(
 	auto layout = new QVBoxLayout(this);
 
 	auto label = new QLabel(
-			tr("These elements were changed in the collections since "
-			   "they were added to the project. The checked ones "
-			   "will be updated: the project is saved and opened "
-			   "again."), this);
+			tr("The checked elements are updated from the "
+			   "collections: the project is saved and opened again. "
+			   "The elements changed in the collections since they "
+			   "were added to the project are checked."), this);
 	label->setWordWrap(true);
 	layout->addWidget(label);
 
@@ -59,17 +60,31 @@ UpdateElementsDialog::UpdateElementsDialog(
 		item->setText(1, QString::number(outdated.placed));
 		item->setTextAlignment(1, Qt::AlignRight | Qt::AlignVCenter);
 		item->setText(2, outdated.source.collectionPath());
-		if (outdated.lost_conductors) {
+		if (!outdated.changed) {
+			item->setText(3, tr("Same definition: only the texts can "
+					    "be created again"));
+			item->setForeground(3, Qt::darkGray);
+		}
+		else if (outdated.lost_conductors) {
 			item->setText(3, tr("A terminal moved or was removed: "
 					    "%n conductor(s) will be disconnected",
 					    nullptr, outdated.lost_conductors));
 			item->setForeground(3, Qt::red);
 		}
 		item->setData(0, Qt::UserRole, i);
-		item->setCheckState(0, Qt::Checked);
+		item->setCheckState(0, outdated.changed ? Qt::Checked
+							: Qt::Unchecked);
 	}
 	m_tree->header()->setSectionResizeMode(QHeaderView::ResizeToContents);
 	layout->addWidget(m_tree);
+
+	m_reset_texts_cb = new QCheckBox(
+			tr("Also create the texts of the placed elements again from "
+			   "the definitions (position, font, shown information). "
+			   "Texts moved or added by hand on the diagram are lost."),
+			this);
+	m_reset_texts_cb->setChecked(true);
+	layout->addWidget(m_reset_texts_cb);
 
 	auto buttons = new QDialogButtonBox(
 			QDialogButtonBox::Ok | QDialogButtonBox::Cancel, this);
@@ -79,6 +94,16 @@ UpdateElementsDialog::UpdateElementsDialog(
 	layout->addWidget(buttons);
 
 	resize(900, 400);
+}
+
+/**
+	@brief UpdateElementsDialog::resetTexts
+	@return true if the texts of the placed elements must be created
+	again from the definitions
+*/
+bool UpdateElementsDialog::resetTexts() const
+{
+	return m_reset_texts_cb->isChecked();
 }
 
 /**

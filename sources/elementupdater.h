@@ -26,9 +26,9 @@ class QETProject;
 
 /**
 	@brief The ElementUpdater class
-	Finds the elements embedded in a project whose definition changed
-	in the collections since they were imported, and writes the new
-	definitions in the project.
+	Finds the elements embedded in a project and their definition in the
+	collections, and writes the definitions changed since they were
+	imported in the project.
 	The elements placed on the diagrams are built again from the new
 	definitions the next time the project is opened.
 */
@@ -51,11 +51,16 @@ class ElementUpdater
 				/// Number of conductors connected to a terminal
 				/// that the new definition does not have any more
 			int lost_conductors = 0;
+				/// False if the definition is the same in the
+				/// collections: only the texts of the placed
+				/// elements can be created again
+			bool changed = true;
 		};
 
 		static QList<Outdated> outdatedElements(QETProject *project);
 		static int update(QETProject *project,
-				  const QList<Outdated> &elements);
+				  const QList<Outdated> &elements,
+				  bool reset_texts);
 
 	private:
 		static ElementsLocation sourceOf(const ElementsLocation &embedded);

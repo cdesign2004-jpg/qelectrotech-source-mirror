@@ -1059,6 +1059,40 @@ void Element::removeDynamicTextItem(DynamicElementTextItem *deti)
 }
 
 /**
+	@brief Element::resetDynamicTexts
+	The dynamic texts of an element are created from its definition when
+	it is placed, then they belong to the element: a change of the texts
+	of the definition is not applied to the placed elements.
+	Remove the texts and the text groups of this element, and create
+	the texts of definition again. The values of the texts still come
+	from the informations of this element.
+	@param definition : the definition of this element
+*/
+void Element::resetDynamicTexts(const QDomElement &definition)
+{
+	for (ElementTextItemGroup *group : textGroups())
+	{
+		removeTextGroup(group);
+		delete group;
+	}
+	for (DynamicElementTextItem *deti : dynamicTextItems())
+	{
+		removeDynamicTextItem(deti);
+		delete deti;
+	}
+
+	const QDomElement description =
+			definition.firstChildElement(QStringLiteral("description"));
+	for (QDomElement text =
+		description.firstChildElement(QStringLiteral("dynamic_text"));
+	     !text.isNull();
+	     text = text.nextSiblingElement(QStringLiteral("dynamic_text")))
+	{
+		parseDynamicText(text);
+	}
+}
+
+/**
 	@brief Element::dynamicTextItems
 	@return all dynamic text items of this element directly child of this element.
 	Texts in text-groups belonging to this element are not returned by this function.

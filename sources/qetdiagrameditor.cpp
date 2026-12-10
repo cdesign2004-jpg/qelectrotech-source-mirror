@@ -2587,8 +2587,8 @@ void QETDiagramEditor::updateElementsFromCollections()
 	if (outdated.isEmpty()) {
 		QET::QetMessageBox::information(
 					this, title,
-					tr("The elements of the project are up to date "
-					   "with the collections."));
+					tr("No element of the project was found in "
+					   "the collections."));
 		return;
 	}
 
@@ -2609,7 +2609,9 @@ void QETDiagramEditor::updateElementsFromCollections()
 		return;
 	}
 
-	ElementUpdater::update(project, checked);
+	if (!ElementUpdater::update(project, checked, dialog.resetTexts())) {
+		return;
+	}
 	const QETResult result = project_view->save();
 	if (!result.isOk()) {
 		QET::QetMessageBox::critical(this, title, result.errorMessage());

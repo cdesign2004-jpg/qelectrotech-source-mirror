@@ -22,6 +22,7 @@
 
 #include <QDialog>
 
+class QCheckBox;
 class QTreeWidget;
 
 /**
@@ -39,10 +40,12 @@ class UpdateElementsDialog : public QDialog
 			QWidget *parent = nullptr);
 
 		QList<ElementUpdater::Outdated> checkedElements() const;
+		bool resetTexts() const;
 
 	private:
 		QList<ElementUpdater::Outdated> m_elements;
 		QTreeWidget *m_tree = nullptr;
+		QCheckBox *m_reset_texts_cb = nullptr;
 };
 
 #endif // UPDATEELEMENTSDIALOG_H

@@ -158,6 +158,7 @@ class Element : public QetGraphicsItem
 		void addDynamicTextItem(DynamicElementTextItem *deti = nullptr);
 		void removeDynamicTextItem(DynamicElementTextItem *deti);
 		QList<DynamicElementTextItem *> dynamicTextItems() const;
+		void resetDynamicTexts(const QDomElement &definition);
 		ElementTextItemGroup *addTextGroup(const QString &name);
 		void addTextGroup(ElementTextItemGroup *group);
 		void removeTextGroup(ElementTextItemGroup *group);
