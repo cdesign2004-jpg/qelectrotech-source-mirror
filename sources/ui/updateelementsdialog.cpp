@@ -61,8 +61,8 @@ UpdateElementsDialog::UpdateElementsDialog(
 		item->setTextAlignment(1, Qt::AlignRight | Qt::AlignVCenter);
 		item->setText(2, outdated.source.collectionPath());
 		if (!outdated.changed) {
-			item->setText(3, tr("Same definition: only the texts can "
-					    "be created again"));
+			item->setText(3, tr("Same definition: only the texts and "
+					    "the empty informations are updated"));
 			item->setForeground(3, Qt::darkGray);
 		}
 		else if (outdated.lost_conductors) {
@@ -86,6 +86,14 @@ UpdateElementsDialog::UpdateElementsDialog(
 	m_reset_texts_cb->setChecked(true);
 	layout->addWidget(m_reset_texts_cb);
 
+	m_fill_informations_cb = new QCheckBox(
+			tr("Give to the empty informations of the placed elements "
+			   "(label, manufacturer...) the value of the definition. "
+			   "Informations already filled are kept."),
+			this);
+	m_fill_informations_cb->setChecked(true);
+	layout->addWidget(m_fill_informations_cb);
+
 	auto buttons = new QDialogButtonBox(
 			QDialogButtonBox::Ok | QDialogButtonBox::Cancel, this);
 	buttons->button(QDialogButtonBox::Ok)->setText(tr("Update"));
@@ -104,6 +112,16 @@ UpdateElementsDialog::UpdateElementsDialog(
 bool UpdateElementsDialog::resetTexts() const
 {
 	return m_reset_texts_cb->isChecked();
+}
+
+/**
+	@brief UpdateElementsDialog::fillInformations
+	@return true if the empty informations of the placed elements must
+	take the value of the definitions
+*/
+bool UpdateElementsDialog::fillInformations() const
+{
+	return m_fill_informations_cb->isChecked();
 }
 
 /**

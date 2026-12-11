@@ -2609,7 +2609,8 @@ void QETDiagramEditor::updateElementsFromCollections()
 		return;
 	}
 
-	if (!ElementUpdater::update(project, checked, dialog.resetTexts())) {
+	if (!ElementUpdater::update(project, checked, dialog.resetTexts(),
+				    dialog.fillInformations())) {
 		return;
 	}
 	const QETResult result = project_view->save();

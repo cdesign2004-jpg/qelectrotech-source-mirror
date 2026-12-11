@@ -22,6 +22,8 @@
 
 #include <QList>
 
+class DiagramContext;
+class Element;
 class QETProject;
 
 /**
@@ -60,10 +62,14 @@ class ElementUpdater
 		static QList<Outdated> outdatedElements(QETProject *project);
 		static int update(QETProject *project,
 				  const QList<Outdated> &elements,
-				  bool reset_texts);
+				  bool reset_texts,
+				  bool fill_informations);
 
 	private:
 		static ElementsLocation sourceOf(const ElementsLocation &embedded);
+		static void fillInformations(
+				Element *element,
+				const DiagramContext &definition_informations);
 };
 
 #endif // ELEMENTUPDATER_H

@@ -27,8 +27,12 @@
 <context>
     <name>UpdateElementsDialog</name>
     <message>
-        <source>Same definition: only the texts can be created again</source>
-        <translation>定義は同じです（テキストの作り直しだけできます）</translation>
+        <source>Give to the empty informations of the placed elements (label, manufacturer...) the value of the definition. Informations already filled are kept.</source>
+        <translation>配置済みエレメントの空の情報（ラベル・メーカーなど）に定義の値を入れる。すでに入っている情報はそのまま残します。</translation>
+    </message>
+    <message>
+        <source>Same definition: only the texts and the empty informations are updated</source>
+        <translation>定義は同じです（テキストと空の情報だけ更新します）</translation>
     </message>
     <message>
         <source>Also create the texts of the placed elements again from the definitions (position, font, shown information). Texts moved or added by hand on the diagram are lost.</source>

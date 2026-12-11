@@ -19,6 +19,7 @@
 
 #include "ElementsCollection/xmlelementcollection.h"
 #include "diagram.h"
+#include "diagramcontext.h"
 #include "factory/elementpicturefactory.h"
 #include "qet.h"
 #include "qetgraphicsitem/conductor.h"
@@ -160,11 +161,16 @@ QList<ElementUpdater::Outdated> ElementUpdater::outdatedElements(
 	@param elements
 	@param reset_texts : true to create the texts of the placed elements
 	again from the new definitions (see Element::resetDynamicTexts())
+	@param fill_informations : true to give to the empty informations of
+	the placed elements (e.g. the label) the value of the definition.
+	The informations of an element are copied from its definition when
+	it is placed, then they belong to the element.
 	@return the number of definitions written
 */
 int ElementUpdater::update(QETProject *project,
 			   const QList<Outdated> &elements,
-			   bool reset_texts)
+			   bool reset_texts,
+			   bool fill_informations)
 {
 	int count = 0;
 	for (const Outdated &outdated : elements)
@@ -186,17 +192,28 @@ int ElementUpdater::update(QETProject *project,
 						outdated.embedded.uuid());
 		}
 
-		if (!reset_texts) {
+		if (!reset_texts && !fill_informations) {
 			count += outdated.changed ? 1 : 0;
 			continue;
 		}
 		++count;
 		const QDomElement definition = outdated.embedded.xml();
+		DiagramContext definition_informations;
+		definition_informations.fromXml(
+				definition.firstChildElement(
+					QStringLiteral("elementInformations")),
+				QStringLiteral("elementInformation"));
 		for (Diagram *diagram : project->diagrams())
 		{
 			for (Element *element : diagram->elements())
 			{
-				if (element->location() == outdated.embedded) {
+				if (element->location() != outdated.embedded) {
+					continue;
+				}
+				if (fill_informations) {
+					fillInformations(element, definition_informations);
+				}
+				if (reset_texts) {
 					element->resetDynamicTexts(definition);
 				}
 			}
@@ -206,6 +223,35 @@ int ElementUpdater::update(QETProject *project,
 		project->setModified(true);
 	}
 	return count;
+}
+
+/**
+	@brief ElementUpdater::fillInformations
+	Give to the empty informations of element the value they have in
+	definition_informations.
+	@param element
+	@param definition_informations
+*/
+void ElementUpdater::fillInformations(
+		Element *element,
+		const DiagramContext &definition_informations)
+{
+	DiagramContext informations = element->elementInformations();
+	bool changed = false;
+	for (const QString &key : definition_informations.keys())
+	{
+		const QVariant value = definition_informations.value(key);
+		if (value.toString().trimmed().isEmpty()
+				|| !informations.value(key).toString().isEmpty()) {
+			continue;
+		}
+		informations.addValue(key, value,
+				      definition_informations.keyMustShow(key));
+		changed = true;
+	}
+	if (changed) {
+		element->setElementInformations(informations);
+	}
 }
 
 /**
