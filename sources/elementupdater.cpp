@@ -56,6 +56,19 @@ QString terminalKey(qreal x, qreal y, int orientation)
 QSet<QString> definitionTerminals(const QDomElement &definition)
 {
 	QSet<QString> keys;
+		//The conductors find their terminals by uuid (or by position
+		//in old projects, see Diagram::findTerminal())
+	const QDomNodeList with_uuid =
+			definition.elementsByTagName(QStringLiteral("terminal"));
+	for (int i = 0 ; i < with_uuid.count() ; ++i)
+	{
+		const QUuid uuid(with_uuid.at(i).toElement().attribute(
+					 QStringLiteral("uuid")));
+		if (!uuid.isNull()) {
+			keys << uuid.toString();
+		}
+	}
+
 	const QDomNodeList terminals =
 			definition.elementsByTagName(QStringLiteral("terminal"));
 	for (int i = 0 ; i < terminals.count() ; ++i)
@@ -131,12 +144,17 @@ QList<ElementUpdater::Outdated> ElementUpdater::outdatedElements(
 				++outdated.placed;
 				for (Terminal *terminal : element->terminals())
 				{
-					QDomDocument doc;
-					const QDomElement xml = terminal->toXml(doc);
-					const QString key = terminalKey(
-						xml.attribute(QStringLiteral("x")).toDouble(),
-						xml.attribute(QStringLiteral("y")).toDouble(),
-						xml.attribute(QStringLiteral("orientation")).toInt());
+					QString key = terminal->uuid().isNull()
+							? QString() : terminal->uuid().toString();
+					if (key.isEmpty())
+					{
+						QDomDocument doc;
+						const QDomElement xml = terminal->toXml(doc);
+						key = terminalKey(
+							xml.attribute(QStringLiteral("x")).toDouble(),
+							xml.attribute(QStringLiteral("y")).toDouble(),
+							xml.attribute(QStringLiteral("orientation")).toInt());
+					}
 					if (outdated.changed
 							&& !new_terminals.contains(key)) {
 						outdated.lost_conductors +=
