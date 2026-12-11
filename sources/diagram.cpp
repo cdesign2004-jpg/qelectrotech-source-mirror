@@ -17,6 +17,8 @@
 */
 #include "diagram.h"
 
+#include "conductorbus.h"
+
 #include "ElementsCollection/elementcollectionhandler.h"
 #include "TerminalStrip/GraphicsItem/terminalstripitem.h"
 #include "xml/terminalstripitemxml.h"
@@ -1511,6 +1513,10 @@ bool Diagram::fromXml(QDomElement &document,
 				delete c;
 		}
 	}
+
+		//Buses made of conductors: a pasted bus is a new bus, and a
+		//bus id shared by several trunks is split
+	ConductorBus::separate(added_conductors, position != QPointF());
 
 		//Filling of falculatory lists
 	if (content_ptr) {

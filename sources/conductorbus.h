@@ -43,6 +43,8 @@ class ConductorBus
 
 		static bool canApply(Action action, const QList<Conductor *> &conductors);
 		static QUndoCommand *apply(Action action, const QList<Conductor *> &conductors);
+		static void separate(const QList<Conductor *> &conductors,
+				     bool renew_ids);
 };
 
 #endif // CONDUCTORBUS_H

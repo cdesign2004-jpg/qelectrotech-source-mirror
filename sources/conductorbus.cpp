@@ -19,9 +19,12 @@
 
 #include "conductorproperties.h"
 #include "qetgraphicsitem/conductor.h"
+#include "qetgraphicsitem/terminal.h"
 #include "QPropertyUndoCommand/qpropertyundocommand.h"
 
 #include <QCoreApplication>
+#include <QHash>
+#include <QLineF>
 #include <QUndoCommand>
 #include <QUuid>
 
@@ -211,4 +214,99 @@ QUndoCommand *ConductorBus::apply(Action action, const QList<Conductor *> &condu
 		return nullptr;
 	}
 	return undo;
+}
+
+/**
+	@brief ConductorBus::separate
+	Make sure that each bus of conductors has only one trunk.
+	A bus id is shared by several trunks when the conductors of a bus
+	are pasted, or when a tool copies them in the .qet file: the
+	members were drawn to one of the trunks, and the bus shown twice.
+	The first trunk keeps the id, each other trunk gets a new one, and
+	each member goes to the trunk whose ends are the nearest to its own.
+	This is not undoable: call it on conductors just loaded or pasted.
+	@param conductors : the conductors to check, e.g. the conductors
+	loaded or pasted in a diagram
+	@param renew_ids : give a new id to each bus of conductors, e.g.
+	for pasted conductors, which must not join the bus they are a copy of
+*/
+void ConductorBus::separate(const QList<Conductor *> &conductors,
+			    bool renew_ids)
+{
+	const auto setId = [](Conductor *conductor, const QString &id)
+	{
+		ConductorProperties properties = conductor->properties();
+		if (properties.m_bus != id) {
+			properties.m_bus = id;
+			conductor->setProperties(properties);
+		}
+	};
+
+	if (renew_ids)
+	{
+		QHash<QString, QString> new_ids;
+		for (Conductor *conductor : conductors)
+		{
+			const QString id = conductor->properties().m_bus;
+			if (!id.startsWith(QLatin1String("bus-"))) {
+				continue;
+			}
+			if (!new_ids.contains(id)) {
+				new_ids.insert(id, newBusId());
+			}
+			setId(conductor, new_ids.value(id));
+		}
+	}
+
+	QHash<QString, QList<Conductor *>> buses;
+	for (Conductor *conductor : conductors)
+	{
+		const QString id = conductor->properties().m_bus;
+		if (id.startsWith(QLatin1String("bus-"))) {
+			buses[id] << conductor;
+		}
+	}
+
+	for (const QList<Conductor *> &bus : qAsConst(buses))
+	{
+		const QList<Conductor *> bus_trunks = trunks(bus);
+		if (bus_trunks.size() < 2) {
+			continue;
+		}
+
+		QHash<Conductor *, QString> ids;
+		for (int i = 0 ; i < bus_trunks.size() ; ++i)
+		{
+			ids.insert(bus_trunks.at(i),
+				   i ? newBusId()
+				     : bus_trunks.at(i)->properties().m_bus);
+		}
+
+		for (Conductor *member : bus)
+		{
+			if (member->properties().m_bus_trunk) {
+				continue;
+			}
+			const QPointF m1 = member->terminal1->dockConductor();
+			const QPointF m2 = member->terminal2->dockConductor();
+			Conductor *nearest = nullptr;
+			qreal nearest_distance = 0;
+			for (Conductor *trunk : bus_trunks)
+			{
+				const QPointF t1 = trunk->terminal1->dockConductor();
+				const QPointF t2 = trunk->terminal2->dockConductor();
+				const qreal distance = qMin(
+					QLineF(m1, t1).length() + QLineF(m2, t2).length(),
+					QLineF(m1, t2).length() + QLineF(m2, t1).length());
+				if (!nearest || distance < nearest_distance) {
+					nearest = trunk;
+					nearest_distance = distance;
+				}
+			}
+			setId(member, ids.value(nearest));
+		}
+		for (Conductor *trunk : bus_trunks) {
+			setId(trunk, ids.value(trunk));
+		}
+	}
 }
