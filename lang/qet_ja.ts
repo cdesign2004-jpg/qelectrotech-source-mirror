@@ -6039,6 +6039,14 @@ Options disponibles :
 <context>
     <name>QETDiagramEditor</name>
     <message>
+        <source>Click on a terminal to draw a conductor</source>
+        <translation>端子をクリックして導線を引く</translation>
+    </message>
+    <message>
+        <source>A click on a terminal starts a conductor that follows the mouse until a click on another terminal. Escape or right click cancels it.</source>
+        <translation>端子をクリックすると、別の端子をクリックするまで導線がマウスに付いてきます。Esc キーか右クリックで取り消します。</translation>
+    </message>
+    <message>
         <source>Update the elements from the collections</source>
         <translation>エレメントをコレクションから更新</translation>
     </message>

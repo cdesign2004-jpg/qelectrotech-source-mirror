@@ -82,6 +82,11 @@ class Terminal : public QGraphicsObject
 		void updateConductor();
 		bool isLinkedTo(Terminal *);
 		bool canBeLinkedTo(Terminal *);
+		void linkTo(Terminal *other_terminal);
+		void showLinkFeedback(Terminal *from);
+		void clearLinkFeedback();
+		static bool clickToLinkEnabled();
+		static void setClickToLinkEnabled(bool enabled);
 
 		// methods related to XML import/export
 		static bool valideXml(QDomElement  &);
@@ -136,6 +141,8 @@ class Terminal : public QGraphicsObject
 		bool m_hovered = false;
 			/// Color used for the hover effect
 		QColor m_hovered_color = Terminal::neutralColor;
+			/// Scene position of the last press on the terminal
+		QPointF m_press_pos;
 
 	private:
 		void init();

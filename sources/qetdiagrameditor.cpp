@@ -39,6 +39,7 @@
 #include "ui/buslistdialog.h"
 #include "ui/updateelementsdialog.h"
 #include "elementupdater.h"
+#include "qetgraphicsitem/terminal.h"
 #include "conductorbus.h"
 #include "ui/diagrampropertieseditordockwidget.h"
 #include "ui/dialogwaiting.h"
@@ -845,6 +846,19 @@ void QETDiagramEditor::setUpMenu()
 	QMenu* menu_affichage = new QMenu(tr("Afficha&ge"), this);
 	// QMenu *menu_outils    = new QMenu(tr("O&utils"), this);
 	windows_menu = new QMenu(tr("Fe&nêtres"), this);
+
+		//Click on a terminal to draw a conductor (off by default)
+	auto click_to_link = new QAction(
+				tr("Click on a terminal to draw a conductor"), this);
+	click_to_link->setStatusTip(
+				tr("A click on a terminal starts a conductor that "
+				   "follows the mouse until a click on another "
+				   "terminal. Escape or right click cancels it."));
+	click_to_link->setCheckable(true);
+	click_to_link->setChecked(Terminal::clickToLinkEnabled());
+	connect(click_to_link, &QAction::toggled,
+		&Terminal::setClickToLinkEnabled);
+	settings_menu_->insertAction(configure_action_, click_to_link);
 
 	insertMenu(settings_menu_, menu_fichier);
 	insertMenu(settings_menu_, menu_edition);

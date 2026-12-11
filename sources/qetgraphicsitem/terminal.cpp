@@ -24,6 +24,10 @@
 #include "../qetgraphicsitem/conductor.h"
 #include "../qetgraphicsitem/element.h"
 #include "conductortextitem.h"
+#include "../diagramevent/diagrameventaddconductor.h"
+
+#include <QLineF>
+#include <QSettings>
 
 #include <utility>
 
@@ -438,6 +442,7 @@ void Terminal::hoverLeaveEvent(QGraphicsSceneHoverEvent *)
 */
 void Terminal::mousePressEvent(QGraphicsSceneMouseEvent *e)
 {
+	m_press_pos = e->scenePos();
 	if (Diagram *diag = diagram()) {
 		diag -> setConductorStart(mapToScene(QPointF(d->m_pos)));
 		diag -> setConductorStop(e -> scenePos());
@@ -515,22 +520,45 @@ void Terminal::mouseReleaseEvent(QGraphicsSceneMouseEvent *e)
 
 	if (!diagram()) return;
 
+	//Get item under cursor
+	QGraphicsItem *qgi = diagram() -> itemAt(e -> scenePos(), QTransform());
+	Terminal *other_terminal = qgraphicsitem_cast<Terminal *>(qgi);
+
+		//A click on the terminal, without dragging to another one:
+		//the conductor follows the mouse until a click on another
+		//terminal, so the view can be scrolled and zoomed meanwhile
+	if (clickToLinkEnabled()
+			&& (!other_terminal || other_terminal == this)
+			&& e->button() == Qt::LeftButton
+			&& QLineF(m_press_pos, e->scenePos()).length() < 5
+			&& !diagram()->isReadOnly())
+	{
+		diagram()->setEventInterface(
+					new DiagramEventAddConductor(diagram(), this));
+		return;
+	}
+
 	//Stop conductor preview
 	diagram() -> setConductor(false);
 
-	//Get item under cursor
-	QGraphicsItem *qgi = diagram() -> itemAt(e -> scenePos(), QTransform());
-	if (!qgi) return;
-
-	//Element must be a terminal
-	Terminal *other_terminal = qgraphicsitem_cast<Terminal *>(qgi);
 	if (!other_terminal) return;
 
 	other_terminal -> m_hovered_color = neutralColor;
 	other_terminal -> m_hovered       = false;
 
+	linkTo(other_terminal);
+}
+
+/**
+	@brief Terminal::linkTo
+	Create a conductor between this terminal and other_terminal, with an
+	undo command, if they can be linked.
+	@param other_terminal
+*/
+void Terminal::linkTo(Terminal *other_terminal)
+{
 	//We stop her if we can't link this terminal with other terminal
-	if (!canBeLinkedTo(other_terminal)) return;
+	if (!diagram() || !canBeLinkedTo(other_terminal)) return;
 
 	//Create conductor
 	Conductor *new_conductor = new Conductor(this, other_terminal);
@@ -787,3 +815,57 @@ QList<Terminal *> relatedPotentialTerminal (
 	return QList<Terminal *>();
 }
 
+
+/**
+	@brief Terminal::showLinkFeedback
+	Show with the color of this terminal whether a conductor from the
+	terminal from can be linked to it.
+	@param from
+*/
+void Terminal::showLinkFeedback(Terminal *from)
+{
+	if (!from->canBeLinkedTo(this)) {
+		m_hovered_color = forbiddenColor;
+	} else if (conductorsCount()) {
+		m_hovered_color = warningColor;
+	} else {
+		m_hovered_color = allowedColor;
+	}
+	m_hovered = true;
+	update();
+}
+
+/**
+	@brief Terminal::clearLinkFeedback
+	Remove the color shown by showLinkFeedback()
+*/
+void Terminal::clearLinkFeedback()
+{
+	m_hovered = false;
+	m_hovered_color = neutralColor;
+	update();
+}
+
+/**
+	@brief Terminal::clickToLinkEnabled
+	@return true if a click on a terminal starts a conductor that follows
+	the mouse until a click on another terminal (off by default: a
+	conductor is drawn by dragging from a terminal to another)
+*/
+bool Terminal::clickToLinkEnabled()
+{
+	return QSettings().value(
+		QStringLiteral("diagrameditor/click_to_link_terminals"),
+		false).toBool();
+}
+
+/**
+	@brief Terminal::setClickToLinkEnabled
+	@param enabled
+	@see clickToLinkEnabled()
+*/
+void Terminal::setClickToLinkEnabled(bool enabled)
+{
+	QSettings().setValue(
+		QStringLiteral("diagrameditor/click_to_link_terminals"), enabled);
+}
