@@ -34,6 +34,7 @@
 #	include <KAutoSaveFile>
 #endif
 
+#include <QDateTime>
 #include <QHash>
 
 class Diagram;
@@ -168,6 +169,8 @@ class QETProject : public QObject
 		QDomDocument toXml();
 		bool close();
 		QETResult write();
+		QDateTime fileLastModified() const;
+		void setFileLastModified(const QDateTime &date_time);
 		bool isReadOnly() const;
 		void setReadOnly(bool);
 		bool isEmpty() const;
@@ -245,6 +248,9 @@ class QETProject : public QObject
 	private:
 			/// File path this project is saved to
 		QString m_file_path;
+			/// Modification time of the file when this project read
+			/// or wrote it, to tell a change made by another program
+		QDateTime m_file_last_modified;
 			/// Current state of the project
 		ProjectState m_state;
 			/// Diagrams carried by the project

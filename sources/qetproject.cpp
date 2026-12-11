@@ -84,6 +84,7 @@ QETProject::QETProject(const QString &path, QObject *parent) :
 	if (m_state != ProjectState::Ok) {
 		return;
 	}
+	m_file_last_modified = QFileInfo(path).lastModified();
 
 	init();
 }
@@ -1017,6 +1018,7 @@ QETResult QETProject::write()
 	QString error_message;
 	if (!QET::writeXmlFile(xml_project, m_file_path, &error_message))
 		return(error_message);
+	m_file_last_modified = QFileInfo(m_file_path).lastModified();
 
 		//title block variables should be updated after file save dialog is confirmed, before file is saved.
 	m_project_properties.addValue("saveddate",     QLocale::system().toString(QDate::currentDate(), QLocale::ShortFormat));
@@ -1988,6 +1990,27 @@ bool QETProject::projectWasModified()
 
 	else
 		return(false);
+}
+
+/**
+	@brief QETProject::fileLastModified
+	@return the modification time of the file of this project when this
+	project read or wrote it. A later time means the file was changed by
+	another program.
+*/
+QDateTime QETProject::fileLastModified() const
+{
+	return m_file_last_modified;
+}
+
+/**
+	@brief QETProject::setFileLastModified
+	@param date_time
+	@see fileLastModified()
+*/
+void QETProject::setFileLastModified(const QDateTime &date_time)
+{
+	m_file_last_modified = date_time;
 }
 
 /**

@@ -213,6 +213,16 @@ DiagramView *ProjectView::firstDiagram()
 
 
 /**
+	@brief ProjectView::setDiscardChangesOnClose
+	@param discard : true to close this project view without asking to
+	save the changes, e.g. to read the project file again
+*/
+void ProjectView::setDiscardChangesOnClose(bool discard)
+{
+	m_discard_changes_on_close = discard;
+}
+
+/**
 	Cette methode essaye de fermer successivement les editeurs d'element puis
 	les schemas du projet. L'utilisateur peut refuser de fermer un schema ou un
 	editeur.
@@ -229,6 +239,9 @@ bool ProjectView::tryClosing()
 	// project. Of course, they may also discard them.
 	if (!tryClosingElementEditors()) {
 		return(false);
+	}
+	if (m_discard_changes_on_close) {
+		return(true);
 	}
 
 	// Check how different the current situation is from a brand new, untouched project

@@ -24,6 +24,7 @@
 #include <QActionGroup>
 #include <QCloseEvent>
 #include <QDir>
+#include <QFileSystemWatcher>
 #include <QMdiArea>
 #include <QSignalMapper>
 #include <QUndoGroup>
@@ -141,6 +142,10 @@ class QETDiagramEditor : public QETMainWindow
 		void moveDiagramDownx10(Diagram *);
 		void reloadOldElementPanel();
 		void updateElementsFromCollections();
+		void reloadCurrentProject();
+		void reloadProject(QETProject *project, bool ask_to_lose = true);
+		void projectFileChanged(const QString &path);
+		void checkProjectFile(const QString &path);
 		void diagramWasAdded(DiagramView *);
 		void findElementInPanel(const ElementsLocation &);
 		void showError(const QETResult &);
@@ -202,6 +207,7 @@ class QETDiagramEditor : public QETMainWindow
 		*m_project_export_conductor_num,///<Export the wire num to csv
 		*m_project_bus_list = nullptr,	///<Show the buses of the project
 		*m_project_update_elements = nullptr,	///<Update the elements from the collections
+		*m_project_reload = nullptr,	///<Read the project file again
 		*m_export_project_db,		///Export to file the internal database of the current project
 		*m_tile_window,			///< Show MDI subwindows as tile
 		*m_cascade_window,		///< Show MDI subwindows as cascade
@@ -244,6 +250,11 @@ class QETDiagramEditor : public QETMainWindow
 		*m_depth_tool_bar    = nullptr;
 		
 		QUndoGroup undo_group;
+			/// Watch the files of the opened projects, to tell when
+			/// another program changes them
+		QFileSystemWatcher m_project_file_watcher;
+			/// Files whose change is being asked to the user
+		QStringList m_asked_project_files;
 		AutoNumberingDockWidget *m_autonumbering_dock;
 		int activeSubWindowIndex;
 		bool m_first_show = true;

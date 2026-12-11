@@ -50,6 +50,10 @@
 #include "TerminalStrip/ui/terminalstripeditorwindow.h"
 #include "ui/diagrameditorhandlersizewidget.h"
 #include "TerminalStrip/ui/addterminalstripitemdialog.h"
+#include <QFileInfo>
+#include <QTimer>
+#include <QSettings>
+#include <QScrollBar>
 
 #ifdef BUILD_WITHOUT_KF5
 #else
@@ -497,6 +501,21 @@ void QETDiagramEditor::setUpActions()
 		}
 	});
 
+		//Read the project file again, e.g. after another program
+		//changed it
+	m_project_reload = new QAction(
+				QET::Icons::ViewRefresh,
+				tr("Reload the project from its file"),
+				this);
+	m_project_reload->setStatusTip(
+				tr("Read the project file again, for example after "
+				   "another program changed it. Changes not saved "
+				   "are lost."));
+	connect(m_project_reload, &QAction::triggered,
+		this, &QETDiagramEditor::reloadCurrentProject);
+	connect(&m_project_file_watcher, &QFileSystemWatcher::fileChanged,
+		this, &QETDiagramEditor::projectFileChanged);
+
 		//Update the elements of the project from the collections
 	m_project_update_elements = new QAction(
 				QET::Icons::ViewRefresh,
@@ -860,6 +879,22 @@ void QETDiagramEditor::setUpMenu()
 		&Terminal::setClickToLinkEnabled);
 	settings_menu_->insertAction(configure_action_, click_to_link);
 
+		//Tell when another program changes a project file (off by
+		//default)
+	auto watch_files = new QAction(
+				tr("Tell when another program changes a project file"),
+				this);
+	watch_files->setCheckable(true);
+	watch_files->setChecked(QSettings().value(
+		QStringLiteral("diagrameditor/watch_project_files"),
+		false).toBool());
+	connect(watch_files, &QAction::toggled, [](bool checked) {
+		QSettings().setValue(
+			QStringLiteral("diagrameditor/watch_project_files"),
+			checked);
+	});
+	settings_menu_->insertAction(configure_action_, watch_files);
+
 	insertMenu(settings_menu_, menu_fichier);
 	insertMenu(settings_menu_, menu_edition);
 	insertMenu(settings_menu_, menu_project);
@@ -914,6 +949,7 @@ void QETDiagramEditor::setUpMenu()
 	menu_project -> addAction(m_project_export_conductor_num);
 	menu_project -> addAction(m_project_bus_list);
 	menu_project -> addAction(m_project_update_elements);
+	menu_project -> addAction(m_project_reload);
 	menu_project -> addAction(m_terminal_strip_dialog);
 	menu_project -> addAction(m_project_terminalBloc);
 #ifdef QET_EXPORT_PROJECT_DB
@@ -1649,6 +1685,7 @@ void QETDiagramEditor::slot_updateActions()
 	m_project_export_conductor_num-> setEnabled(opened_project);
 	m_project_bus_list            -> setEnabled(opened_project);
 	m_project_update_elements     -> setEnabled(opened_project);
+	m_project_reload              -> setEnabled(opened_project);
 	m_terminal_strip_dialog       -> setEnabled(editable_project);
 #ifdef QET_EXPORT_PROJECT_DB
 	m_export_project_db           -> setEnabled(editable_project);
@@ -1913,8 +1950,21 @@ void QETDiagramEditor::addProjectView(ProjectView *project_view)
 		this, SLOT(diagramWasAdded(DiagramView *)));
 
 	if (QETProject *project = project_view -> project())
+	{
 		connect(project, SIGNAL(readOnlyChanged(QETProject *, bool)),
 			this, SLOT(slot_updateActions()));
+
+			//Watch the project file
+		if (!project->filePath().isEmpty()) {
+			m_project_file_watcher.addPath(project->filePath());
+		}
+		connect(project, &QETProject::projectFilePathChanged,
+			this, [this](QETProject *, const QString &path) {
+			if (!path.isEmpty()) {
+				m_project_file_watcher.addPath(path);
+			}
+		});
+	}
 
 	//Manage request for edit or find element and titleblock
 	connect (project_view, &ProjectView::findElementRequired,
@@ -2183,6 +2233,9 @@ void QETDiagramEditor::projectWasClosed(ProjectView *project_view)
 	QETProject *project = project_view -> project();
 	if (project)
 	{
+		if (!project->filePath().isEmpty()) {
+			m_project_file_watcher.removePath(project->filePath());
+		}
 		pa -> elementsPanel().projectWasClosed(project);
 		m_element_collection_widget->removeProject(project);
 		undo_group.removeStack(project -> undoStack());
@@ -2639,5 +2692,162 @@ void QETDiagramEditor::updateElementsFromCollections()
 		QTimer::singleShot(0, this, [this, file_path]() {
 			openAndAddProject(file_path);
 		});
+	}
+}
+
+/**
+	@brief QETDiagramEditor::reloadCurrentProject
+	Read the file of the current project again
+*/
+void QETDiagramEditor::reloadCurrentProject()
+{
+	reloadProject(currentProject());
+}
+
+/**
+	@brief QETDiagramEditor::reloadProject
+	Read the file of project again, e.g. after another program changed it:
+	the project is closed without saving and opened again, on the same
+	folio with the same zoom and scrolling.
+	@param project
+	@param ask_to_lose : ask the user before losing the changes not saved
+*/
+void QETDiagramEditor::reloadProject(QETProject *project, bool ask_to_lose)
+{
+	ProjectView *project_view = findProject(project);
+	if (!project || !project_view) {
+		return;
+	}
+	const QString title = tr("Reload the project");
+	const QString file_path = project->filePath();
+	if (file_path.isEmpty() || !QFileInfo::exists(file_path)) {
+		QET::QetMessageBox::information(
+					this, title,
+					tr("This project has no file to read again."));
+		return;
+	}
+	if (ask_to_lose && project->projectWasModified()
+			&& QET::QetMessageBox::question(
+				this, title,
+				tr("The changes not saved in the project are lost. "
+				   "Reload it anyway?"),
+				QMessageBox::Yes | QMessageBox::No,
+				QMessageBox::No) != QMessageBox::Yes) {
+		return;
+	}
+
+		//The folio, zoom and scrolling to show again
+	int diagram_index = -1;
+	QTransform transform;
+	int h_scroll = 0, v_scroll = 0;
+	if (DiagramView *view = project_view->currentDiagram())
+	{
+		diagram_index = project->diagrams().indexOf(view->diagram());
+		transform = view->transform();
+		h_scroll = view->horizontalScrollBar()->value();
+		v_scroll = view->verticalScrollBar()->value();
+	}
+
+	project_view->setDiscardChangesOnClose(true);
+	if (!closeProject(project)) {
+		project_view->setDiscardChangesOnClose(false);
+		return;
+	}
+
+		//Open the project again once its view is deleted
+	QTimer::singleShot(0, this, [=]()
+	{
+		if (!openAndAddProject(file_path)) {
+			return;
+		}
+		ProjectView *new_view = findProject(file_path);
+		if (!new_view || !new_view->project()) {
+			return;
+		}
+		const QList<Diagram *> diagrams = new_view->project()->diagrams();
+		if (diagram_index < 0 || diagram_index >= diagrams.size()) {
+			return;
+		}
+		new_view->showDiagram(diagrams.at(diagram_index));
+		if (DiagramView *view = new_view->currentDiagram())
+		{
+			view->setTransform(transform);
+			view->horizontalScrollBar()->setValue(h_scroll);
+			view->verticalScrollBar()->setValue(v_scroll);
+		}
+	});
+}
+
+/**
+	@brief QETDiagramEditor::projectFileChanged
+	A watched project file changed: check it a moment later, when the
+	program that writes it is done.
+	@param path
+*/
+void QETDiagramEditor::projectFileChanged(const QString &path)
+{
+	QTimer::singleShot(500, this, [this, path]() {
+		checkProjectFile(path);
+	});
+}
+
+/**
+	@brief QETDiagramEditor::checkProjectFile
+	If another program changed the file of an opened project, ask the user
+	to read it again (when the setting is on).
+	@param path
+*/
+void QETDiagramEditor::checkProjectFile(const QString &path)
+{
+	const QFileInfo file(path);
+	if (!file.exists()) {
+		return;
+	}
+		//A program may replace the file: watch the new one
+	if (!m_project_file_watcher.files().contains(path)) {
+		m_project_file_watcher.addPath(path);
+	}
+
+	if (!QSettings().value(
+			QStringLiteral("diagrameditor/watch_project_files"),
+			false).toBool()) {
+		return;
+	}
+	ProjectView *project_view = findProject(path);
+	QETProject *project = project_view ? project_view->project()
+					   : nullptr;
+	if (!project
+			|| file.lastModified() == project->fileLastModified()
+			|| m_asked_project_files.contains(path)) {
+		return;
+	}
+
+	m_asked_project_files << path;
+	QString question = tr("The file of the project \"%1\" was changed by "
+			      "another program. Reload it?")
+			   .arg(project->title().isEmpty() ? file.fileName()
+							   : project->title());
+	if (project->projectWasModified()) {
+		question += QStringLiteral("\n\n")
+			    + tr("The changes not saved in the project are "
+				 "lost.");
+	}
+	const auto answer = QET::QetMessageBox::question(
+				this, tr("Reload the project"), question,
+				QMessageBox::Yes | QMessageBox::No,
+				QMessageBox::Yes);
+	m_asked_project_files.removeAll(path);
+
+		//The project may have been closed meanwhile
+	project_view = findProject(path);
+	project = project_view ? project_view->project() : nullptr;
+	if (!project) {
+		return;
+	}
+		//Do not ask again for this change
+	project->setFileLastModified(QFileInfo(path).lastModified());
+	if (answer == QMessageBox::Yes) {
+			//The user already accepted to lose the changes
+		reloadProject(project, false);
 	}
 }

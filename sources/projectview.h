@@ -141,6 +141,9 @@ class ProjectView : public QWidget
 			// relayed signals
 		void findElementRequired(const ElementsLocation &);
 
+	public:
+		void setDiscardChangesOnClose(bool discard);
+
 	private:
 		void initActions();
 		void initWidgets();
@@ -171,6 +174,8 @@ class ProjectView : public QWidget
 		*m_first_view,
 		*m_end_view;
 		QETProject *m_project;
+			/// Close without asking to save the changes (reload)
+		bool m_discard_changes_on_close = false;
 		QVBoxLayout *layout_;
 		QWidget *fallback_widget_;
 		QLabel *fallback_label_;

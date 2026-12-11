@@ -6039,6 +6039,38 @@ Options disponibles :
 <context>
     <name>QETDiagramEditor</name>
     <message>
+        <source>Reload the project from its file</source>
+        <translation>プロジェクトをファイルから再読み込み</translation>
+    </message>
+    <message>
+        <source>Read the project file again, for example after another program changed it. Changes not saved are lost.</source>
+        <translation>プロジェクトのファイルを読み直します（外部のツールで変更したときなど）。保存していない変更は失われます。</translation>
+    </message>
+    <message>
+        <source>Tell when another program changes a project file</source>
+        <translation>外部で変更されたプロジェクトファイルを知らせる</translation>
+    </message>
+    <message>
+        <source>Reload the project</source>
+        <translation>プロジェクトの再読み込み</translation>
+    </message>
+    <message>
+        <source>This project has no file to read again.</source>
+        <translation>このプロジェクトには読み直すファイルがありません。</translation>
+    </message>
+    <message>
+        <source>The changes not saved in the project are lost. Reload it anyway?</source>
+        <translation>保存していない変更は失われます。再読み込みしますか？</translation>
+    </message>
+    <message>
+        <source>The file of the project &quot;%1&quot; was changed by another program. Reload it?</source>
+        <translation>プロジェクト「%1」のファイルが外部で変更されました。再読み込みしますか？</translation>
+    </message>
+    <message>
+        <source>The changes not saved in the project are lost.</source>
+        <translation>保存していない変更は失われます。</translation>
+    </message>
+    <message>
         <source>Click on a terminal to draw a conductor</source>
         <translation>端子をクリックして導線を引く</translation>
     </message>
