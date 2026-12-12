@@ -15,6 +15,7 @@
 	You should have received a copy of the GNU General Public License
 	along with QElectroTech.  If not, see <http://www.gnu.org/licenses/>.
 */
+#include "../utils/perflog.h"
 #include "../qetgraphicsitem/terminal.h"
 
 #include "../conductorautonumerotation.h"
@@ -175,6 +176,7 @@ void Terminal::paint(
 		const QStyleOptionGraphicsItem *options,
 		QWidget *)
 {
+	PerfLog::Scope perf_scope("Terminal::paint");
 	// en dessous d'un certain zoom, les bornes ne sont plus dessinees
 	// below a certain zoom level, the terminals are no longer drawn
 	if (options && options->levelOfDetailFromTransform(painter->worldTransform()) < 0.5)

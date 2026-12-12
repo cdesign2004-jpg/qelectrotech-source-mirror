@@ -15,6 +15,7 @@
 	You should have received a copy of the GNU General Public License
 	along with QElectroTech.  If not, see <http://www.gnu.org/licenses/>.
 */
+#include "utils/perflog.h"
 #include "qetdiagrameditor.h"
 
 #include "ElementsCollection/elementscollectionwidget.h"
@@ -1652,6 +1653,7 @@ void QETDiagramEditor::rowColumnGroupTriggered(QAction *action)
 */
 void QETDiagramEditor::slot_updateActions()
 {
+	PerfLog::Scope perf_scope("QETDiagramEditor::slot_updateActions");
 	DiagramView *dv = currentDiagramView();
 	ProjectView *pv = currentProjectView();
 
@@ -1731,6 +1733,7 @@ void QETDiagramEditor::slot_updateUndoStack()
 */
 void QETDiagramEditor::slot_updateComplexActions()
 {
+	PerfLog::Scope perf_scope("QETDiagramEditor::slot_updateComplexActions");
 	DiagramView *dv = currentDiagramView();
 	if(!dv)
 	{
@@ -2493,6 +2496,7 @@ void QETDiagramEditor::subWindowActivated(QMdiSubWindow *subWindows)
 */
 void QETDiagramEditor::selectionChanged()
 {
+	PerfLog::Scope perf_scope("QETDiagramEditor::selectionChanged");
 	slot_updateComplexActions();
 
 	DiagramView *dv = currentDiagramView();
@@ -2799,6 +2803,7 @@ void QETDiagramEditor::projectFileChanged(const QString &path)
 */
 void QETDiagramEditor::checkProjectFile(const QString &path)
 {
+	PerfLog::Scope perf_scope("QETDiagramEditor::checkProjectFile");
 	const QFileInfo file(path);
 	if (!file.exists()) {
 		return;

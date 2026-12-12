@@ -16,6 +16,7 @@
 	along with QElectroTech.  If not, see <http://www.gnu.org/licenses/>.
 */
 
+#include "utils/perflog.h"
 #include "qetproject.h"
 
 #include "factory/elementpicturefactory.h"
@@ -920,6 +921,7 @@ void QETProject::autoFolioNumberingSelectedFolios(int from,
 */
 QDomDocument QETProject::toXml()
 {
+	PerfLog::Scope perf_scope("QETProject::toXml");
 	// racine du projet
 	QDomDocument xml_doc;
 	QDomElement project_root = xml_doc.createElement("project");

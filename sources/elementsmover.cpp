@@ -15,6 +15,7 @@
 	You should have received a copy of the GNU General Public License
 	along with QElectroTech.  If not, see <http://www.gnu.org/licenses/>.
 */
+#include "utils/perflog.h"
 #include "elementsmover.h"
 
 #include "conductorautonumerotation.h"
@@ -60,6 +61,7 @@ bool ElementsMover::isReady() const
 */
 int ElementsMover::beginMovement(Diagram *diagram, QGraphicsItem *driver_item)
 {
+	PerfLog::Scope perf_scope("ElementsMover::beginMovement");
 		// They must be no movement in progress
 	if (m_movement_running) return(-1);
 
@@ -115,6 +117,7 @@ int ElementsMover::beginMovement(Diagram *diagram, QGraphicsItem *driver_item)
 */
 void ElementsMover::continueMovement(const QPointF &movement)
 {
+	PerfLog::Scope perf_scope("ElementsMover::continueMovement");
 	if (!m_movement_running || movement.isNull()) return;
 
 	m_current_movement += movement;
@@ -166,6 +169,7 @@ void ElementsMover::continueMovement(const QPointF &movement)
 */
 void ElementsMover::endMovement()
 {
+	PerfLog::Scope perf_scope("ElementsMover::endMovement");
 		// A movement must be inited
 	if (!m_movement_running) return;
 

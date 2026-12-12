@@ -15,6 +15,7 @@
 	You should have received a copy of the GNU General Public License
 	along with QElectroTech.  If not, see <http://www.gnu.org/licenses/>.
 */
+#include "../utils/perflog.h"
 #include "diagrampropertieseditordockwidget.h"
 
 #include "../PropertiesEditor/propertieseditorwidget.h"
@@ -75,6 +76,7 @@ void DiagramPropertiesEditorDockWidget::setDiagram(Diagram *diagram)
 */
 void DiagramPropertiesEditorDockWidget::selectionChanged()
 {
+	PerfLog::Scope perf_scope("DiagramPropertiesEditorDockWidget::selectionChanged");
 	if (!m_diagram) {
 		return;
 	}

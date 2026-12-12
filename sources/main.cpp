@@ -21,8 +21,12 @@
 #include "singleapplication.h"
 #include "utils/macosxopenevent.h"
 #include "utils/qetsettings.h"
+#include "utils/perflog.h"
 
+#include <QElapsedTimer>
+#include <QPointer>
 #include <QStyleFactory>
+#include <QThread>
 #include <QtConcurrentRun>
 
 /**
@@ -162,6 +166,34 @@ void delete_old_log_files(int days)
 	\~French paramètres
 	\~ @return exit code
 */
+/**
+	@brief The QETApplication class
+	The application, measuring the events it dispatches when PerfLog is on
+*/
+class QETApplication : public SingleApplication
+{
+	public:
+		using SingleApplication::SingleApplication;
+
+		bool notify(QObject *receiver, QEvent *event) override
+		{
+			if (!PerfLog::enabled()
+					|| QThread::currentThread() != thread()) {
+				return SingleApplication::notify(receiver, event);
+			}
+				//The receiver or the event may be deleted meanwhile
+			const QMetaObject *meta = receiver->metaObject();
+			QPointer<QObject> guard(receiver);
+			const int type = event->type();
+			QElapsedTimer timer;
+			timer.start();
+			PerfLog::eventStarted();
+			const bool result = SingleApplication::notify(receiver, event);
+			PerfLog::eventFinished(meta, guard, type, timer.elapsed());
+			return result;
+		}
+};
+
 int main(int argc, char **argv)
 {
 	// before creating Application:
@@ -194,7 +226,7 @@ QGuiApplication::setHighDpiScaleFactorRoundingPolicy(QetSettings::hdpiScaleFacto
 #endif
 
 
-	SingleApplication app(argc, argv, true);
+	QETApplication app(argc, argv, true);
 #ifdef Q_OS_MACOS
 	//Handle the opening of QET when user double click on a .qet .elmt .tbt file
 	//or drop these same files to the QET icon of the dock

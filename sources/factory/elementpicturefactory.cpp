@@ -15,6 +15,7 @@
 	You should have received a copy of the GNU General Public License
 	along with QElectroTech.  If not, see <http://www.gnu.org/licenses/>.
 */
+#include "../utils/perflog.h"
 #include "elementpicturefactory.h"
 
 #include "../ElementsCollection/elementslocation.h"
@@ -45,6 +46,7 @@ ElementPictureFactory* ElementPictureFactory::m_factory = nullptr;
 */
 void ElementPictureFactory::getPictures(const ElementsLocation &location, QPicture &picture, QPicture &low_picture)
 {
+	PerfLog::Scope perf_scope("ElementPictureFactory::getPictures");
 	if(!location.exist()) {
 		return;
 	}

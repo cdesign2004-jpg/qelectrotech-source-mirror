@@ -15,6 +15,7 @@
 	You should have received a copy of the GNU General Public License
 	along with QElectroTech.  If not, see <http://www.gnu.org/licenses/>.
 */
+#include "../utils/perflog.h"
 #include "../qetgraphicsitem/conductor.h"
 
 #include "../busanalyzer.h"
@@ -165,6 +166,7 @@ bool Conductor::isValid() const
 	@see QGraphicsPathItem::update()
 */
 void Conductor::updatePath(const QRectF &rect) {
+	PerfLog::Scope perf_scope("Conductor::updatePath");
 	QPointF p1, p2;
 	p1 = terminal1 -> dockConductor();
 	p2 = terminal2 -> dockConductor();
@@ -361,6 +363,7 @@ QHash<ConductorSegmentProfile *, qreal> Conductor::shareOffsetBetweenSegments(
 	@param o2 Orientation de la borne 2
 */
 void Conductor::generateConductorPath(const QPointF &p1, Qet::Orientation o1, const QPointF &p2, Qet::Orientation o2) {
+	PerfLog::Scope perf_scope("Conductor::generateConductorPath");
 	QPointF sp1, sp2, depart, newp1, newp2, arrivee, depart0, arrivee0;
 	Qet::Orientation ori_depart, ori_arrivee;
 
@@ -501,6 +504,7 @@ QPointF Conductor::extendTerminal(const QPointF &terminal, Qet::Orientation term
 */
 void Conductor::paint(QPainter *painter, const QStyleOptionGraphicsItem *options, QWidget *qw)
 {
+	PerfLog::Scope perf_scope("Conductor::paint");
 	Q_UNUSED(qw);
 	painter -> save();
 	painter -> setRenderHint(QPainter::Antialiasing, false);
@@ -961,6 +965,7 @@ void Conductor::removeHandler()
 */
 QRectF Conductor::boundingRect() const
 {
+	PerfLog::Scope perf_scope("Conductor::boundingRect");
 	if (!m_shape_cache_valid) {
 		shape();
 	}
@@ -974,6 +979,7 @@ QRectF Conductor::boundingRect() const
 */
 QPainterPath Conductor::shape() const
 {
+	PerfLog::Scope perf_scope("Conductor::shape");
 	if (!m_shape_cache_valid)
 	{
 		QPainterPathStroker pps;
@@ -1737,6 +1743,7 @@ bool Conductor::isBusMember() const
 */
 QList<Conductor *> Conductor::busConductors() const
 {
+	PerfLog::Scope perf_scope("Conductor::busConductors");
 	QList<Conductor *> list;
 	if (m_properties.m_bus.isEmpty() || !diagram()) {
 		return list;
@@ -1756,6 +1763,7 @@ QList<Conductor *> Conductor::busConductors() const
 */
 Conductor *Conductor::busTrunk() const
 {
+	PerfLog::Scope perf_scope("Conductor::busTrunk");
 	if (isBusTrunk()) {
 		return const_cast<Conductor *>(this);
 	}
@@ -1972,6 +1980,7 @@ void Conductor::busGeometryChanged()
 */
 void Conductor::refreshBus(const QString &bus) const
 {
+	PerfLog::Scope perf_scope("Conductor::refreshBus");
 	if (bus.isEmpty() || !diagram()) {
 		return;
 	}

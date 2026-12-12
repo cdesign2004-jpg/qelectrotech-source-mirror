@@ -15,6 +15,7 @@
 	You should have received a copy of the GNU General Public License
 	along with QElectroTech.  If not, see <http://www.gnu.org/licenses/>.
 */
+#include "utils/perflog.h"
 #include "diagram.h"
 
 #include "conductorbus.h"
@@ -2147,6 +2148,7 @@ void Diagram::setElementsCacheEnabled(bool enable)
 */
 QList <Conductor *> Diagram::conductors() const
 {
+	PerfLog::Scope perf_scope("Diagram::conductors");
 	QList<Conductor *> cnd_list;
 	foreach (QGraphicsItem *qgi, items()) {
 		if (Conductor *cnd = qgraphicsitem_cast<Conductor *>(qgi))

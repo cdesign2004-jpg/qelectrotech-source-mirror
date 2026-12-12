@@ -15,6 +15,7 @@
 	You should have received a copy of the GNU General Public License
 	along with QElectroTech.  If not, see <http://www.gnu.org/licenses/>.
 */
+#include "../utils/perflog.h"
 #include "dynamicelementtextitem.h"
 
 #include "../QPropertyUndoCommand/qpropertyundocommand.h"
@@ -679,6 +680,7 @@ void DynamicElementTextItem::hoverLeaveEvent(QGraphicsSceneHoverEvent *event)
 
 void DynamicElementTextItem::paint(QPainter *painter, const QStyleOptionGraphicsItem *option, QWidget *widget)
 {
+	PerfLog::Scope perf_scope("DynamicElementTextItem::paint");
 	DiagramTextItem::paint(painter, option, widget);
 	
 	if (m_frame)

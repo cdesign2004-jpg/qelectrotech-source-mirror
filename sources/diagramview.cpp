@@ -15,6 +15,7 @@
 	You should have received a copy of the GNU General Public License
 	along with QElectroTech.  If not, see <http://www.gnu.org/licenses/>.
 */
+#include "utils/perflog.h"
 #include "diagramview.h"
 
 #include "QPropertyUndoCommand/qpropertyundocommand.h"
@@ -1069,6 +1070,7 @@ bool DiagramView::event(QEvent *e) {
 */
 void DiagramView::paintEvent(QPaintEvent *event)
 {
+	PerfLog::Scope perf_scope("DiagramView::paintEvent");
 	QGraphicsView::paintEvent(event);
 
 	if (m_free_rubberbanding && m_free_rubberband.count() >= 3)

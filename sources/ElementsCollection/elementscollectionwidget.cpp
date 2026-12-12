@@ -15,6 +15,7 @@
 	You should have received a copy of the GNU General Public License
 	along with QElectroTech. If not, see <http://www.gnu.org/licenses/>.
 */
+#include "../utils/perflog.h"
 #include "elementscollectionwidget.h"
 
 #include "../editor/ui/qetelementeditor.h"
@@ -627,6 +628,7 @@ void ElementsCollectionWidget::dirProperties()
 */
 void ElementsCollectionWidget::reload()
 {
+	PerfLog::Scope perf_scope("ElementsCollectionWidget::reload");
 	m_loading_timer.reset(new QElapsedTimer());
 	qInfo()<<"Elements collection reload";
 	m_loading_timer->start();

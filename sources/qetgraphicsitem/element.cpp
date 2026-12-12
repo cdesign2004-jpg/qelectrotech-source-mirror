@@ -15,6 +15,7 @@
 	You should have received a copy of the GNU General Public License
 	along with QElectroTech.  If not, see <http://www.gnu.org/licenses/>.
 */
+#include "../utils/perflog.h"
 #include "element.h"
 
 #include "../PropertiesEditor/propertieseditordialog.h"
@@ -217,6 +218,7 @@ void Element::paint(
 		const QStyleOptionGraphicsItem *options,
 		QWidget *)
 {
+	PerfLog::Scope perf_scope("Element::paint");
 	if (m_must_highlight) {
 		drawHighlight(painter, options);
 	}
