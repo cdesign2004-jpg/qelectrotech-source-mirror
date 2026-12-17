@@ -93,6 +93,14 @@ add_executable(
   ${QET_DIR}/qelectrotech.qrc
   )
 
+# Windows: no console window behind the application (the messages are
+# written to the log files of the data directory anyway)
+option(QET_WINDOWS_CONSOLE
+  "Windows: show a console window with the output of the application" OFF)
+if(WIN32 AND NOT QET_WINDOWS_CONSOLE)
+  set_target_properties(${PROJECT_NAME} PROPERTIES WIN32_EXECUTABLE ON)
+endif()
+
 target_link_libraries(
   ${PROJECT_NAME}
   PUBLIC
