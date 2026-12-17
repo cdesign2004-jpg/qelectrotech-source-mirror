@@ -1,0 +1,107 @@
+# Build QElectroTech for Windows (MSYS2 UCRT64, Qt 5, KF5 5.116) at each push
+# to dev/0.100 of the fork, and publish the portable zip as the "dev-latest"
+# pre-release (and as an artifact of the run).
+name: Windows build (dev/0.100)
+
+on:
+  push:
+    branches:
+      - 'dev/0.100'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: windows-dist
+  cancel-in-progress: true
+
+jobs:
+  windows:
+    if: github.repository == 'cdesign2004-jpg/qelectrotech-source-mirror'
+    runs-on: windows-latest
+    timeout-minutes: 120
+    env:
+      KF5_TAG: v5.116.0
+    defaults:
+      run:
+        shell: msys2 {0}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+          fetch-depth: 1
+
+      - uses: msys2/setup-msys2@v2
+        with:
+          msystem: UCRT64
+          update: true
+          install: >-
+            git
+            zip
+            mingw-w64-ucrt-x86_64-toolchain
+            mingw-w64-ucrt-x86_64-cmake
+            mingw-w64-ucrt-x86_64-ninja
+            mingw-w64-ucrt-x86_64-qt5-base
+            mingw-w64-ucrt-x86_64-qt5-svg
+            mingw-w64-ucrt-x86_64-qt5-tools
+            mingw-w64-ucrt-x86_64-qt5-translations
+
+        # MSYS2 has no Qt 5 KF5 packages any more: build the few frameworks
+        # QElectroTech needs once, and keep them in the cache
+      - name: Cache KF5
+        id: kf5-cache
+        uses: actions/cache@v4
+        with:
+          path: deps/kf5
+          key: kf5-${{ env.KF5_TAG }}-ucrt64-qt5-v1
+
+      - name: Build KF5 (ECM, KCoreAddons, KWidgetsAddons)
+        if: steps.kf5-cache.outputs.cache-hit != 'true'
+        run: |
+          set -e
+          PREFIX="$(cygpath -m "$PWD/deps/kf5")"
+          mkdir -p deps/src deps/build
+          for r in extra-cmake-modules kcoreaddons kwidgetsaddons; do
+            git clone --depth 1 --branch "$KF5_TAG" "https://github.com/KDE/$r.git" "deps/src/$r"
+            cmake -S "deps/src/$r" -B "deps/build/$r" -G Ninja \
+              -DCMAKE_BUILD_TYPE=Release \
+              -DCMAKE_INSTALL_PREFIX="$PREFIX" \
+              -DCMAKE_PREFIX_PATH="$PREFIX" \
+              -DBUILD_TESTING=OFF -DBUILD_QCH=OFF -DBUILD_HTML_DOCS=OFF \
+              -DBUILD_MAN_DOCS=OFF -DBUILD_DESIGNERPLUGIN=OFF -Wno-dev
+            cmake --build "deps/build/$r"
+            cmake --install "deps/build/$r"
+          done
+
+      - name: Configure
+        run: |
+          cmake -S . -B build -G Ninja \
+            -DCMAKE_BUILD_TYPE=Release \
+            -DBUILD_KF5=OFF \
+            -DPACKAGE_TESTS=OFF \
+            -DCMAKE_POLICY_VERSION_MINIMUM=3.5 \
+            -DCMAKE_PREFIX_PATH="$(cygpath -m /ucrt64);$(cygpath -m "$PWD/deps/kf5")"
+
+      - name: Build
+        run: cmake --build build
+
+      - name: Package
+        id: package
+        run: bash .github/scripts/windows-dist.sh build deps/kf5 dist
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ steps.package.outputs.name }}
+          path: dist/${{ steps.package.outputs.name }}.zip
+          retention-days: 14
+
+      - name: Publish the dev-latest pre-release
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          NAME: ${{ steps.package.outputs.name }}
+        run: |
+          gh release delete dev-latest --yes --cleanup-tag 2>$null
+          $notes = "Windows build of dev/0.100 at ${{ github.sha }}.`n`nUnzip and start qelectrotech.exe (keep the folder together: DLLs, elements and l10n are read next to the exe)."
+          gh release create dev-latest "dist/$env:NAME.zip" --prerelease --target "${{ github.sha }}" --title "Windows dev build ($env:NAME)" --notes "$notes"
