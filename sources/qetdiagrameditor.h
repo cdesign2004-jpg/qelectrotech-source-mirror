@@ -25,6 +25,8 @@
 #include <QCloseEvent>
 #include <QDir>
 #include <QFileSystemWatcher>
+#include <QHash>
+#include <QDateTime>
 #include <QMdiArea>
 #include <QSignalMapper>
 #include <QUndoGroup>
@@ -255,6 +257,9 @@ class QETDiagramEditor : public QETMainWindow
 		QFileSystemWatcher m_project_file_watcher;
 			/// Files whose change is being asked to the user
 		QStringList m_asked_project_files;
+			/// Changes of project files the user chose not to reload:
+			/// file path and its modification time
+		QHash<QString, QDateTime> m_ignored_project_file_times;
 		AutoNumberingDockWidget *m_autonumbering_dock;
 		int activeSubWindowIndex;
 		bool m_first_show = true;

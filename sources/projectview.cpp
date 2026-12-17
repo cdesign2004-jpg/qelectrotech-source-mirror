@@ -34,6 +34,10 @@
 #include "ui/projectpropertiesdialog.h"
 #include "ui/titleblockpropertieswidget.h"
 
+#include <QFileInfo>
+#include <QMessageBox>
+#include <QPushButton>
+
 /**
 	Constructeur
 	@param project projet a visualiser
@@ -646,6 +650,33 @@ QETResult ProjectView::doSave()
 		// The project has not been saved to a file yet,
 		// so save() actually means saveAs().
 		return(saveAs());
+	}
+
+		//Another program (e.g. a tool editing the .qet file) may have
+		//changed the file since this project read or wrote it: saving
+		//would silently write back what this project holds
+	const QFileInfo file(m_project->filePath());
+	const QDateTime known = m_project->fileLastModified();
+	if (known.isValid() && file.exists() && file.lastModified() != known)
+	{
+		QMessageBox box(QMessageBox::Warning,
+				tr("Save the project"),
+				tr("The file \"%1\" was changed by another program "
+				   "since it was opened or saved here. Saving "
+				   "overwrites these changes.\n\n"
+				   "To keep them, cancel and use \"Reload the "
+				   "project from its file\" in the Project menu "
+				   "(the changes not saved here are lost).")
+				.arg(file.fileName()),
+				QMessageBox::NoButton, this);
+		QPushButton *overwrite = box.addButton(tr("Overwrite"),
+						       QMessageBox::DestructiveRole);
+		box.addButton(QMessageBox::Cancel);
+		box.setDefaultButton(QMessageBox::Cancel);
+		box.exec();
+		if (box.clickedButton() != overwrite) {
+			return(QETResult(tr("The project was not saved."), false));
+		}
 	}
 
 	// write to file

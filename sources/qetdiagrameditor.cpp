@@ -880,15 +880,15 @@ void QETDiagramEditor::setUpMenu()
 		&Terminal::setClickToLinkEnabled);
 	settings_menu_->insertAction(configure_action_, click_to_link);
 
-		//Tell when another program changes a project file (off by
-		//default)
+		//Tell when another program changes a project file (on by
+		//default: saving the old content would undo the changes)
 	auto watch_files = new QAction(
 				tr("Tell when another program changes a project file"),
 				this);
 	watch_files->setCheckable(true);
 	watch_files->setChecked(QSettings().value(
 		QStringLiteral("diagrameditor/watch_project_files"),
-		false).toBool());
+		true).toBool());
 	connect(watch_files, &QAction::toggled, [](bool checked) {
 		QSettings().setValue(
 			QStringLiteral("diagrameditor/watch_project_files"),
@@ -2815,7 +2815,7 @@ void QETDiagramEditor::checkProjectFile(const QString &path)
 
 	if (!QSettings().value(
 			QStringLiteral("diagrameditor/watch_project_files"),
-			false).toBool()) {
+			true).toBool()) {
 		return;
 	}
 	ProjectView *project_view = findProject(path);
@@ -2823,7 +2823,9 @@ void QETDiagramEditor::checkProjectFile(const QString &path)
 					   : nullptr;
 	if (!project
 			|| file.lastModified() == project->fileLastModified()
-			|| m_asked_project_files.contains(path)) {
+			|| m_asked_project_files.contains(path)
+			|| m_ignored_project_file_times.value(path)
+			   == file.lastModified()) {
 		return;
 	}
 
@@ -2849,8 +2851,10 @@ void QETDiagramEditor::checkProjectFile(const QString &path)
 	if (!project) {
 		return;
 	}
-		//Do not ask again for this change
-	project->setFileLastModified(QFileInfo(path).lastModified());
+		//Do not ask again for this change. The project still knows the
+		//file changed: saving it asks before overwriting the change.
+	m_ignored_project_file_times.insert(path,
+					    QFileInfo(path).lastModified());
 	if (answer == QMessageBox::Yes) {
 			//The user already accepted to lose the changes
 		reloadProject(project, false);

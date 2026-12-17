@@ -5648,6 +5648,26 @@ Les variables suivantes sont incompatibles :
 <context>
     <name>ProjectView</name>
     <message>
+        <source>Save the project</source>
+        <translation>プロジェクトの保存</translation>
+    </message>
+    <message>
+        <source>The file &quot;%1&quot; was changed by another program since it was opened or saved here. Saving overwrites these changes.
+
+To keep them, cancel and use &quot;Reload the project from its file&quot; in the Project menu (the changes not saved here are lost).</source>
+        <translation>ファイル「%1」は、ここで開いた（または保存した）後に、外部のプログラムで変更されています。保存すると、その変更は上書きされて失われます。
+
+外部での変更を残すには、キャンセルして「プロジェクト」メニューの「プロジェクトをファイルから再読み込み」を使ってください（ここで保存していない変更は失われます）。</translation>
+    </message>
+    <message>
+        <source>Overwrite</source>
+        <translation>上書きする</translation>
+    </message>
+    <message>
+        <source>The project was not saved.</source>
+        <translation>プロジェクトは保存されませんでした。</translation>
+    </message>
+    <message>
         <location filename="../sources/projectview.cpp" line="314"/>
         <source>Le projet à été modifié.
 Voulez-vous enregistrer les modifications ?</source>

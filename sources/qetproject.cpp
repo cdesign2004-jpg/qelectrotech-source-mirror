@@ -342,6 +342,8 @@ void QETProject::setFilePath(const QString &filepath)
 	m_backup_file.setManagedFile(QUrl::fromLocalFile(filepath));
 #endif
 	m_file_path = filepath;
+		//The time known of the previous file does not apply to this one
+	m_file_last_modified = QDateTime();
 
 	QFileInfo fi(m_file_path);
 	if (fi.isWritable()) {
