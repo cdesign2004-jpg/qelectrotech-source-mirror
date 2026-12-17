@@ -41,12 +41,16 @@ printf '%s\r\n' "QElectroTech 0.100 (dev) $BRANCH $SHA" \
 	"built $(date '+%Y-%m-%d %H:%M %Z')" > "$DIST/VERSION.txt"
 
 log "Qt plugins"
-for dir in platforms styles imageformats iconengines sqldrivers printsupport; do
+for dir in platforms styles imageformats iconengines printsupport; do
 	if [ -d "$QT_PLUGINS/$dir" ]; then
 		mkdir -p "$DIST/$dir"
 		cp "$QT_PLUGINS/$dir"/*.dll "$DIST/$dir/"
 	fi
 done
+	# Only SQLite is used (project database), the other drivers need
+	# client libraries of their servers
+mkdir -p "$DIST/sqldrivers"
+cp "$QT_PLUGINS/sqldrivers/qsqlite.dll" "$DIST/sqldrivers/"
 
 log "DLLs (MSYS2 UCRT64 and KF5)"
 # Copy every DLL the exe and the plugins need, until nothing is missing
@@ -61,7 +65,8 @@ for pass in 1 2 3 4 5 6; do
 	done < <(find "$DIST" -maxdepth 2 \( -name '*.exe' -o -name '*.dll' \) -print0 \
 		| xargs -0 ldd 2>/dev/null \
 		| awk '$3 ~ /^\// {print $3}' \
-		| grep -viE '^/c/windows/' | sort -u || true)
+		| grep -viE '^/c/windows/' \
+		| grep -vF "$DIST/" | sort -u || true)
 	echo "pass $pass: $added DLLs added"
 	[ "$added" -eq 0 ] && break
 done
