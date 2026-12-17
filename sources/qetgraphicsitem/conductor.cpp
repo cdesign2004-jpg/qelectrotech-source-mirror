@@ -1839,7 +1839,8 @@ QString Conductor::busCaption() const
 */
 bool Conductor::busBreakoutPoints(QPointF &first, QPointF &last) const
 {
-	if (!isBusTrunk()) {
+	qreal from = 0, to = 0;
+	if (!busBreakoutLengths(from, to)) {
 		return false;
 	}
 	const QPainterPath p = path();
@@ -1848,9 +1849,82 @@ bool Conductor::busBreakoutPoints(QPointF &first, QPointF &last) const
 		first = last = mapToScene(p.pointAtPercent(0));
 		return true;
 	}
+	first = mapToScene(p.pointAtPercent(p.percentAtLength(from)));
+	last = mapToScene(p.pointAtPercent(p.percentAtLength(to)));
+	return true;
+}
+
+/**
+	@brief Conductor::busBreakoutLengths
+	Where the bundled conductors leave this trunk, as lengths along its
+	path from its first terminal.
+	When the trunk starts with a short lead out of its terminal and then
+	a short segment across it (the line joining the terminals of the
+	bus, e.g. the terminals of a connector), the bus leaves at the end of
+	that segment: the other conductors join that line at right angles
+	and the bus seems to come out of it. Else the bus leaves 30 from the
+	terminal. The same at the other end.
+	@param from : the length of the first breakout point
+	@param to : the length of the last breakout point
+	@return false if this conductor is not a trunk
+*/
+bool Conductor::busBreakoutLengths(qreal &from, qreal &to) const
+{
+	if (!isBusTrunk()) {
+		return false;
+	}
+	const QPainterPath p = path();
+	const qreal length = p.length();
 	const qreal distance = qMin(30.0, length / 3);
-	first = mapToScene(p.pointAtPercent(p.percentAtLength(distance)));
-	last = mapToScene(p.pointAtPercent(p.percentAtLength(length - distance)));
+	from = distance;
+	to = length - distance;
+
+		//The straight runs of the path, consecutive segments in the
+		//same direction merged
+	QVector<qreal> runs;
+	const QList<QPolygonF> polygons = p.toSubpathPolygons();
+	if (!polygons.isEmpty())
+	{
+		const QPolygonF polygon = polygons.first();
+		QPointF direction;
+		for (int i = 1 ; i < polygon.size() ; ++i)
+		{
+			const QLineF segment(polygon.at(i-1), polygon.at(i));
+			if (segment.length() <= 0.01) {
+				continue;
+			}
+			const QLineF unit = segment.unitVector();
+			const QPointF d(unit.dx(), unit.dy());
+			if (!runs.isEmpty()
+					&& QPointF::dotProduct(d, direction) > 0.99) {
+				runs.last() += segment.length();
+			} else {
+				runs << segment.length();
+				direction = d;
+			}
+		}
+	}
+	if (runs.size() < 3) {
+		return true;
+	}
+
+	const qreal lead_max = 30, across_max = 120;
+	const int n = runs.size();
+	qreal new_from = from, new_to = to;
+	if (runs.at(0) <= lead_max && runs.at(1) <= across_max) {
+		new_from = runs.at(0) + runs.at(1);
+	}
+	if (runs.at(n-1) <= lead_max && runs.at(n-2) <= across_max) {
+		new_to = length - runs.at(n-1) - runs.at(n-2);
+	}
+	if (new_from < new_to) {
+		from = new_from;
+		to = new_to;
+	} else if (new_from < to) {
+		from = new_from;
+	} else if (from < new_to) {
+		to = new_to;
+	}
 	return true;
 }
 
@@ -1867,9 +1941,8 @@ QPainterPath Conductor::busTrunkMiddle() const
 	if (!isBusTrunk() || length <= 0) {
 		return middle;
 	}
-	const qreal distance = qMin(30.0, length / 3);
-	const qreal from = distance;
-	const qreal to = length - distance;
+	qreal from = 0, to = 0;
+	busBreakoutLengths(from, to);
 
 	const QList<QPolygonF> polygons = p.toSubpathPolygons();
 	if (polygons.isEmpty()) {
@@ -1907,7 +1980,8 @@ QPainterPath Conductor::busTrunkMiddle() const
 	@brief Conductor::drawnPath
 	@return the path drawn for this conductor, in item coordinates.
 	A member of a bus is drawn from each of its terminals to the nearest
-	breakout point of the trunk; the part along the trunk is not drawn.
+	breakout point of the trunk, at right angles; the part along the
+	trunk is not drawn.
 	Any other conductor is drawn along its own path.
 */
 QPainterPath Conductor::drawnPath() const
@@ -1952,12 +2026,33 @@ QPainterPath Conductor::drawnPath() const
 	const QPointF start_to = straight <= crossed ? b_first : b_last;
 	const QPointF end_to = straight <= crossed ? b_last : b_first;
 
+		//From the lead to the breakout point at right angles: first
+		//further in the direction of the lead, then across
+	const auto corner = [](const QPointF &from, const QPointF &lead_end,
+			       const QPointF &target)
+	{
+		const QPointF d = lead_end - from;
+		if (qAbs(d.x()) >= qAbs(d.y()))
+		{
+			if ((target.x() - lead_end.x()) * d.x() >= 0) {
+				return QPointF(target.x(), lead_end.y());
+			}
+			return QPointF(lead_end.x(), target.y());
+		}
+		if ((target.y() - lead_end.y()) * d.y() >= 0) {
+			return QPointF(lead_end.x(), target.y());
+		}
+		return QPointF(target.x(), lead_end.y());
+	};
+
 	QPainterPath drawn;
 	drawn.moveTo(mapFromScene(start));
 	drawn.lineTo(mapFromScene(start_lead));
+	drawn.lineTo(mapFromScene(corner(start, start_lead, start_to)));
 	drawn.lineTo(mapFromScene(start_to));
 	drawn.moveTo(mapFromScene(end));
 	drawn.lineTo(mapFromScene(end_lead));
+	drawn.lineTo(mapFromScene(corner(end, end_lead, end_to)));
 	drawn.lineTo(mapFromScene(end_to));
 	return drawn;
 }

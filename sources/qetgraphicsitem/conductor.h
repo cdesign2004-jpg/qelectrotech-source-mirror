@@ -233,6 +233,7 @@ class Conductor : public QGraphicsObject
 		void busGeometryChanged();
 		void refreshBus(const QString &bus) const;
 		bool busBreakoutPoints(QPointF &first, QPointF &last) const;
+		bool busBreakoutLengths(qreal &from, qreal &to) const;
 		QPainterPath busTrunkMiddle() const;
 		void segmentsToPath();
 		void saveProfile(bool = true);
