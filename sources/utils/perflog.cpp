@@ -30,6 +30,15 @@
 
 #include <algorithm>
 
+#ifdef Q_OS_WIN
+#ifndef NOMINMAX
+#define NOMINMAX
+#endif
+#include <windows.h>
+#else
+#include <time.h>
+#endif
+
 namespace {
 struct Section
 {
@@ -43,6 +52,13 @@ QString log_path;
 qint64 threshold_ms = 200;
 int depth = 0;
 QHash<const char *, Section> sections;
+
+	//The events of the current second, for the "busy" lines
+QElapsedTimer window_timer;
+qint64 window_busy_ns = 0;
+qint64 window_cpu_ns = 0;
+qint64 window_events = 0;
+QHash<const char *, Section> window_sections;
 
 void init()
 {
@@ -68,6 +84,73 @@ void init()
 	}
 }
 
+	/// Write the sections, the longest first, at most max_count
+void writeSections(QTextStream &out,
+		   const QHash<const char *, Section> &hash,
+		   int max_count)
+{
+	QVector<QPair<const char *, Section>> list;
+	for (auto it = hash.cbegin() ; it != hash.cend() ; ++it) {
+		list << qMakePair(it.key(), it.value());
+	}
+	std::sort(list.begin(), list.end(),
+		  [](const QPair<const char *, Section> &a,
+		     const QPair<const char *, Section> &b) {
+		return a.second.nsecs > b.second.nsecs;
+	});
+	int count = 0;
+	for (const auto &pair : list) {
+		if (++count > max_count) {
+			break;
+		}
+		out << "    " << pair.first << ": "
+		    << pair.second.nsecs / 1000000 << " ms, "
+		    << pair.second.count << " times\n";
+	}
+}
+
+	/// Count the event in the current second, and write the second if
+	/// it was busy
+void addToWindow(qint64 elapsed_ns, qint64 cpu_ns)
+{
+	if (!window_timer.isValid()) {
+		window_timer.start();
+	}
+	window_busy_ns += elapsed_ns;
+	window_cpu_ns += cpu_ns;
+	++window_events;
+	for (auto it = sections.cbegin() ; it != sections.cend() ; ++it) {
+		Section &section = window_sections[it.key()];
+		section.count += it.value().count;
+		section.nsecs += it.value().nsecs;
+	}
+
+	const qint64 window_ms = window_timer.elapsed();
+	if (window_ms < 1000) {
+		return;
+	}
+	if (window_busy_ns / 1000000 >= threshold_ms)
+	{
+		QFile file(log_path);
+		if (file.open(QIODevice::Append | QIODevice::Text))
+		{
+			QTextStream out(&file);
+			out << QDateTime::currentDateTime().toString(
+				       QStringLiteral("hh:mm:ss.zzz"))
+			    << " busy " << window_busy_ns / 1000000
+			    << " ms (cpu " << window_cpu_ns / 1000000
+			    << " ms) of " << window_ms << " ms in "
+			    << window_events << " events\n";
+			writeSections(out, window_sections, 12);
+		}
+	}
+	window_timer.restart();
+	window_busy_ns = 0;
+	window_cpu_ns = 0;
+	window_events = 0;
+	window_sections.clear();
+}
+
 bool isMainThread()
 {
 	return QCoreApplication::instance()
@@ -87,6 +170,32 @@ bool PerfLog::enabled()
 }
 
 /**
+	@brief PerfLog::threadCpuNsecs
+	@return the processor time used by the calling thread, in
+	nanoseconds
+*/
+qint64 PerfLog::threadCpuNsecs()
+{
+#ifdef Q_OS_WIN
+	FILETIME creation, exit, kernel, user;
+	if (!GetThreadTimes(GetCurrentThread(), &creation, &exit,
+			    &kernel, &user)) {
+		return 0;
+	}
+	const auto to100ns = [](const FILETIME &time) {
+		return (qint64(time.dwHighDateTime) << 32) | time.dwLowDateTime;
+	};
+	return (to100ns(kernel) + to100ns(user)) * 100;
+#else
+	timespec time;
+	if (clock_gettime(CLOCK_THREAD_CPUTIME_ID, &time) != 0) {
+		return 0;
+	}
+	return qint64(time.tv_sec) * 1000000000 + time.tv_nsec;
+#endif
+}
+
+/**
 	@brief PerfLog::eventStarted
 	Called before the application dispatches an event
 */
@@ -103,15 +212,22 @@ void PerfLog::eventStarted()
 	@param receiver_class : the class of the receiver
 	@param receiver : the receiver, or nullptr if it was deleted meanwhile
 	@param event_type : the type of the event
-	@param elapsed_ms : time spent to dispatch the event
+	@param elapsed_ns : time spent to dispatch the event
+	@param cpu_ns : processor time used by the main thread meanwhile
 */
 void PerfLog::eventFinished(const QMetaObject *receiver_class,
 			    QObject *receiver,
 			    int event_type,
-			    qint64 elapsed_ms)
+			    qint64 elapsed_ns,
+			    qint64 cpu_ns)
 {
 	--depth;
-	if (depth != 0 || elapsed_ms < threshold_ms) {
+	if (depth != 0) {
+		return;
+	}
+	addToWindow(elapsed_ns, cpu_ns);
+	const qint64 elapsed_ms = elapsed_ns / 1000000;
+	if (elapsed_ms < threshold_ms) {
 		return;
 	}
 
@@ -123,7 +239,8 @@ void PerfLog::eventFinished(const QMetaObject *receiver_class,
 	const QMetaEnum types = QMetaEnum::fromType<QEvent::Type>();
 	const char *type = types.valueToKey(event_type);
 	out << QDateTime::currentDateTime().toString(QStringLiteral("hh:mm:ss.zzz"))
-	    << " " << elapsed_ms << " ms  event "
+	    << " " << elapsed_ms << " ms (cpu " << cpu_ns / 1000000
+	    << " ms)  event "
 	    << (type ? type : "?") << " (" << event_type << ")  to "
 	    << receiver_class->className();
 	if (!receiver) {
@@ -137,21 +254,7 @@ void PerfLog::eventFinished(const QMetaObject *receiver_class,
 		}
 	}
 	out << "\n";
-
-	QVector<QPair<const char *, Section>> list;
-	for (auto it = sections.cbegin() ; it != sections.cend() ; ++it) {
-		list << qMakePair(it.key(), it.value());
-	}
-	std::sort(list.begin(), list.end(),
-		  [](const QPair<const char *, Section> &a,
-		     const QPair<const char *, Section> &b) {
-		return a.second.nsecs > b.second.nsecs;
-	});
-	for (const auto &pair : list) {
-		out << "    " << pair.first << ": "
-		    << pair.second.nsecs / 1000000 << " ms, "
-		    << pair.second.count << " times\n";
-	}
+	writeSections(out, sections, 1000);
 }
 
 /**

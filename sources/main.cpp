@@ -187,9 +187,11 @@ class QETApplication : public SingleApplication
 			const int type = event->type();
 			QElapsedTimer timer;
 			timer.start();
+			const qint64 cpu = PerfLog::threadCpuNsecs();
 			PerfLog::eventStarted();
 			const bool result = SingleApplication::notify(receiver, event);
-			PerfLog::eventFinished(meta, guard, type, timer.elapsed());
+			PerfLog::eventFinished(meta, guard, type, timer.nsecsElapsed(),
+					       PerfLog::threadCpuNsecs() - cpu);
 			return result;
 		}
 };

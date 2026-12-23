@@ -31,15 +31,23 @@ struct QMetaObject;
 	Each event of the application that takes longer than
 	QET_PERF_LOG_MS milliseconds (default 200) is written to the log with
 	the time spent in the sections measured by PerfLog::Scope meanwhile.
+	The time the main thread really worked (cpu) is written too: an event
+	that takes much longer than its cpu time waited for something else
+	(the disk, another program using the processor...).
+	A second where the events took more than QET_PERF_LOG_MS
+	milliseconds in all is written too ("busy"), for the slowness made of
+	many short events, e.g. the mouse moves of a drag.
 */
 namespace PerfLog
 {
 	bool enabled();
+	qint64 threadCpuNsecs();
 	void eventStarted();
 	void eventFinished(const QMetaObject *receiver_class,
 			   QObject *receiver,
 			   int event_type,
-			   qint64 elapsed_ms);
+			   qint64 elapsed_ns,
+			   qint64 cpu_ns);
 
 	/**
 		@brief The Scope class
