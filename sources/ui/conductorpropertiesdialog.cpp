@@ -25,6 +25,7 @@
 #include "conductorpropertieswidget.h"
 #include "ui_conductorpropertiesdialog.h"
 
+#include <QCheckBox>
 #include <QFormLayout>
 #include <QGroupBox>
 #include <QLabel>
@@ -60,7 +61,8 @@ ConductorPropertiesDialog::ConductorPropertiesDialog(
 			    conductor->busAutoName(),
 			    trunk->properties().m_bus_wires,
 			    tr("Auto (%n conductor(s) bundled)", nullptr,
-			       conductor->busConductors().size()));
+			       conductor->busConductors().size()),
+			    trunk->properties());
 	}
 		//The bus lines between two bus terminals: every line of the
 		//bus has the same name and number of wires
@@ -69,7 +71,8 @@ ConductorPropertiesDialog::ConductorPropertiesDialog(
 		const BusAnalyzer::Bus bus = BusAnalyzer::busOf(conductor);
 		addBusGroup(bus.set_names.value(0), bus.auto_name,
 			    bus.set_wires,
-			    tr("Auto (%n wire(s))", nullptr, bus.auto_wires));
+			    tr("Auto (%n wire(s))", nullptr, bus.auto_wires),
+			    conductor->properties());
 	}
 }
 
@@ -80,11 +83,15 @@ ConductorPropertiesDialog::ConductorPropertiesDialog(
 	@param auto_name : the name of the bus when name is empty
 	@param wires : the number of wires set by the user, or 0
 	@param auto_wires_text : the text shown when wires is 0
+	@param text_properties : the properties of the conductor whose name of
+	bus is shown: size and place of the text
 */
 void ConductorPropertiesDialog::addBusGroup(const QString &name,
 					    const QString &auto_name,
 					    int wires,
-					    const QString &auto_wires_text)
+					    const QString &auto_wires_text,
+					    const ConductorProperties
+					    &text_properties)
 {
 	auto group = new QGroupBox(tr("Bus"), this);
 	auto layout = new QFormLayout(group);
@@ -101,6 +108,18 @@ void ConductorPropertiesDialog::addBusGroup(const QString &name,
 	m_bus_wires_sb->setSpecialValueText(auto_wires_text);
 	m_bus_wires_sb->setValue(wires);
 	layout->addRow(tr("Number of wires:"), m_bus_wires_sb);
+	m_bus_text_size_sb = new QSpinBox(group);
+	m_bus_text_size_sb->setRange(1, 200);
+	m_bus_text_size_sb->setValue(text_properties.m_bus_text_size);
+	layout->addRow(tr("Text size of the name:"), m_bus_text_size_sb);
+	m_bus_text_reset_cb = new QCheckBox(
+				tr("Put the name back to its default place"),
+				group);
+	m_bus_text_reset_cb->setEnabled(
+				!text_properties.m_bus_text_offset.isNull());
+	m_bus_text_reset_cb->setToolTip(
+				tr("Drag the name on the drawing to move it"));
+	layout->addRow(m_bus_text_reset_cb);
 	ui -> main_layout -> insertWidget(1, group);
 }
 
@@ -134,6 +153,8 @@ void ConductorPropertiesDialog::PropertiesDialog(Conductor *conductor,
 		p.m_bus_trunk = c->properties().m_bus_trunk;
 		p.m_bus_wires = c->properties().m_bus_wires;
 		p.m_bus_name = c->properties().m_bus_name;
+		p.m_bus_text_offset = c->properties().m_bus_text_offset;
+		p.m_bus_text_size = c->properties().m_bus_text_size;
 		return p;
 	};
 
@@ -177,6 +198,13 @@ void ConductorPropertiesDialog::PropertiesDialog(Conductor *conductor,
 		}
 		new_properties[c].m_bus_wires = cpd.busWires();
 		new_properties[c].m_bus_name = cpd.busName();
+		new_properties[c].m_bus_text_size =
+				cpd.m_bus_text_size_sb->value();
+			//Each line of the bus has its own place for the name
+		if (cpd.m_bus_text_reset_cb->isChecked()
+				&& (c == conductor || c->isBusTrunk())) {
+			new_properties[c].m_bus_text_offset = QPointF();
+		}
 	}
 
 	auto undo = new QUndoCommand(

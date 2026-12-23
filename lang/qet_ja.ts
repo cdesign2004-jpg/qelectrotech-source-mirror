@@ -74,6 +74,13 @@
     </message>
 </context>
 <context>
+    <name>BusNameItem</name>
+    <message>
+        <source>Move the name of a bus</source>
+        <translation>バスの名前を移動</translation>
+    </message>
+</context>
+<context>
     <name>BusListDialog</name>
     <message>
         <source>%1 (different names on its lines: %2)</source>
@@ -925,6 +932,18 @@ Note: These options DO NOT allow or block Auto Numberings, only their Update Pol
 </context>
 <context>
     <name>ConductorPropertiesDialog</name>
+    <message>
+        <source>Text size of the name:</source>
+        <translation>名前の文字サイズ：</translation>
+    </message>
+    <message>
+        <source>Put the name back to its default place</source>
+        <translation>名前を元の位置に戻す</translation>
+    </message>
+    <message>
+        <source>Drag the name on the drawing to move it</source>
+        <translation>図面上で名前をドラッグすると移動できます</translation>
+    </message>
     <message>
         <source>Bus</source>
         <translation>バス</translation>

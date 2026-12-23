@@ -24,6 +24,7 @@
 #include "dvevent/dveventinterface.h"
 #include "projectview.h"
 #include "qetdiagrameditor.h"
+#include "qetgraphicsitem/busnameitem.h"
 #include "qetgraphicsitem/conductor.h"
 #include "qetgraphicsitem/conductortextitem.h"
 #include "qetgraphicsitem/independenttextitem.h"
@@ -1236,7 +1237,15 @@ void DiagramView::contextMenuEvent(QContextMenuEvent *e)
 	return;
 
 
-	if (auto qgi = m_diagram->itemAt(mapToScene(e->pos()), transform()))
+		//The name of a bus is a part of its conductor
+	const auto itemUnderMouse = [this, e]()
+	{
+		QGraphicsItem *item = m_diagram->itemAt(mapToScene(e->pos()),
+							transform());
+		return item && item->type() == BusNameItem::Type
+				? item->parentItem() : item;
+	};
+	if (auto qgi = itemUnderMouse())
 	{
 		if (!qgi->isSelected()) {
 			m_diagram->clearSelection();
@@ -1247,7 +1256,7 @@ void DiagramView::contextMenuEvent(QContextMenuEvent *e)
 			// is deselected and so delete all handlers, in this case,
 			// qgi become a dangling pointer.
 			// we need to call again itemAt.
-		if (auto item_ = m_diagram->itemAt(mapToScene(e->pos()), transform())) {
+		if (auto item_ = itemUnderMouse()) {
 			item_->setSelected(true);
 		}
 	}

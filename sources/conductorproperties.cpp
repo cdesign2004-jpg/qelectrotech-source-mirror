@@ -294,6 +294,16 @@ void ConductorProperties::toXml(QDomElement &e) const
 	if (!m_bus_name.isEmpty()) {
 		e.setAttribute("bus_name", m_bus_name);
 	}
+	if (!m_bus_text_offset.isNull()) {
+		e.setAttribute("bus_text_x",
+			       QString::number(m_bus_text_offset.x()));
+		e.setAttribute("bus_text_y",
+			       QString::number(m_bus_text_offset.y()));
+	}
+	if (m_bus_text_size != default_bus_text_size) {
+		e.setAttribute("bus_text_size",
+			       QString::number(m_bus_text_size));
+	}
 	e.setAttribute("function", m_function);
 	e.setAttribute("tension_protocol", m_tension_protocol);
 	e.setAttribute("conductor_color", m_wire_color);
@@ -356,6 +366,12 @@ void ConductorProperties::fromXml(QDomElement &e)
 	m_bus_trunk          = e.attribute("bus_trunk") == QLatin1String("true");
 	m_bus_wires          = qMax(0, e.attribute("bus_wires").toInt());
 	m_bus_name           = e.attribute("bus_name");
+	m_bus_text_offset    = QPointF(e.attribute("bus_text_x").toDouble(),
+				       e.attribute("bus_text_y").toDouble());
+	m_bus_text_size      = e.attribute("bus_text_size").toInt();
+	if (m_bus_text_size < 1) {
+		m_bus_text_size = default_bus_text_size;
+	}
 	m_function           = e.attribute("function");
 	m_tension_protocol   = e.attribute("tension_protocol");
 	m_wire_color         = e.attribute("conductor_color");
@@ -792,6 +808,8 @@ bool ConductorProperties::operator==(const ConductorProperties &other) const
 		other.m_bus_trunk == m_bus_trunk &&\
 		other.m_bus_wires == m_bus_wires &&\
 		other.m_bus_name == m_bus_name &&\
+		other.m_bus_text_offset == m_bus_text_offset &&\
+		other.m_bus_text_size == m_bus_text_size &&\
 		other.m_function == m_function &&\
 		other.m_tension_protocol == m_tension_protocol &&\
 		other.m_wire_color == m_wire_color && \

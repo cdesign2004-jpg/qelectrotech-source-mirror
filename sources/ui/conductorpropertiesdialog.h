@@ -25,6 +25,7 @@
 
 class Conductor;
 class ConductorPropertiesWidget;
+class QCheckBox;
 class QLineEdit;
 class QSpinBox;
 
@@ -50,7 +51,8 @@ class ConductorPropertiesDialog : public QDialog
 
 	private:
 		void addBusGroup(const QString &name, const QString &auto_name,
-				 int wires, const QString &auto_wires_text);
+				 int wires, const QString &auto_wires_text,
+				 const ConductorProperties &text_properties);
 
 		Ui::ConductorPropertiesDialog *ui;
 		ConductorPropertiesWidget *m_cpw;
@@ -59,6 +61,10 @@ class ConductorPropertiesDialog : public QDialog
 		QSpinBox *m_bus_wires_sb = nullptr;
 			/// Name of the bus set by the user, or nullptr
 		QLineEdit *m_bus_name_le = nullptr;
+			/// Size of the text of the name of the bus, or nullptr
+		QSpinBox *m_bus_text_size_sb = nullptr;
+			/// Put the name back to its default place, or nullptr
+		QCheckBox *m_bus_text_reset_cb = nullptr;
 };
 
 #endif // CONDUCTORPROPERTIESDIALOG_H

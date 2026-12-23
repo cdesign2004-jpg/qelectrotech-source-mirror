@@ -49,6 +49,9 @@ void setBus(Conductor *conductor, const QString &bus, bool trunk,
 	if (bus.isEmpty() && !BusAnalyzer::isBusLine(conductor)) {
 		new_properties.m_bus_name.clear();
 		new_properties.m_bus_wires = 0;
+		new_properties.m_bus_text_offset = QPointF();
+		new_properties.m_bus_text_size =
+				ConductorProperties::default_bus_text_size;
 	}
 	if (new_properties == conductor->properties()) {
 		return;

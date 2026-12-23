@@ -22,6 +22,7 @@
 
 #include <QGraphicsPathItem>
 
+class BusNameItem;
 class ConductorProfile;
 class ConductorSegmentProfile;
 class Diagram;
@@ -111,6 +112,9 @@ class Conductor : public QGraphicsObject
 		QString busAutoName() const;
 		int busWires() const;
 		QString busCaption() const;
+		bool busNameAnchor(QPointF &anchor, bool &vertical) const;
+		void busNameChanged();
+		QColor drawnColor() const;
 		QPainterPath drawnPath() const;
 
 	public:
@@ -239,10 +243,13 @@ class Conductor : public QGraphicsObject
 			/// the whole bus has to be read to make it
 		mutable QString m_bus_line_caption;
 		mutable bool m_bus_line_caption_valid = false;
+			/// The name of the bus, created for the trunk of a bus
+			/// and for a bus line
+		BusNameItem *m_bus_name_item = nullptr;
+		bool m_deleting = false;
 	
 	private:
 		void invalidateShapeCache();
-		QRectF busLineCaptionRect(Qt::Alignment &alignment) const;
 		void busGeometryChanged();
 		void refreshBus(const QString &bus) const;
 		bool busBreakoutPoints(QPointF &first, QPointF &last) const;

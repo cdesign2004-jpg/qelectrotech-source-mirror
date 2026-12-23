@@ -19,6 +19,7 @@
 #include "../qetgraphicsitem/conductor.h"
 
 #include "../busanalyzer.h"
+#include "busnameitem.h"
 
 #include "../QPropertyUndoCommand/qpropertyundocommand.h"
 #include "../autoNum/numerotationcontextcommands.h"
@@ -138,18 +139,21 @@ Conductor::Conductor(Terminal *p1, Terminal* p2) :
 		setProperties(p2->diagram()->defaultConductorProperties);
 
 		//The name of a bus is made from the labels of its elements
-	if (m_between_bus_terminals)
+	for (Terminal *terminal : {terminal1, terminal2})
 	{
-		for (Terminal *terminal : {terminal1, terminal2})
+		if (Element *element = terminal->parentElement())
 		{
-			if (Element *element = terminal->parentElement()) {
-				connect(element, &Element::elementInfoChange,
-					this, [this]() {
+			connect(element, &Element::elementInfoChange,
+				this, [this]() {
+				if (m_between_bus_terminals) {
 					BusAnalyzer::busChanged(terminal1);
-				});
-			}
+				} else if (isBusTrunk()) {
+					busNameChanged();
+				}
+			});
 		}
 	}
+	busNameChanged();
 }
 
 /**
@@ -158,6 +162,9 @@ Conductor::Conductor(Terminal *p1, Terminal* p2) :
 */
 Conductor::~Conductor()
 {
+	delete m_bus_name_item;
+	m_bus_name_item = nullptr;
+	m_deleting = true;
 	removeHandler();
 	terminal1->removeConductor(this);
 	terminal2->removeConductor(this);
@@ -526,20 +533,7 @@ void Conductor::paint(QPainter *painter, const QStyleOptionGraphicsItem *options
 	painter -> setRenderHint(QPainter::Antialiasing, false);
 
 		// Set the color of conductor
-	QColor final_conductor_color(m_properties.color);
-	if (must_highlight_ == Normal) {
-		final_conductor_color = QColor::fromRgb(69, 137, 255, 255);
-	} else if (must_highlight_ == Alert) {
-		final_conductor_color =QColor::fromRgb(255, 69, 0, 255);
-	} else if (isSelected()) {
-		final_conductor_color = Qt::red;
-	} else {
-		if (Diagram *parent_diagram = diagram()) {
-			if (!parent_diagram -> drawColoredConductors()) {
-				final_conductor_color = Qt::black;
-			}
-		}
-	}
+	const QColor final_conductor_color = drawnColor();
 
 		//Draw the conductor bigger when is hovered
 	conductor_pen.setWidthF(m_mouse_over? (m_properties.cond_size) +4 : (m_properties.cond_size));
@@ -575,20 +569,6 @@ void Conductor::paint(QPainter *painter, const QStyleOptionGraphicsItem *options
 		painter->save();
 		painter->setPen(trunk_pen);
 		painter->drawPath(middle);
-		const QString name = busCaption();
-		if (!name.isEmpty() && middle.length() > 0)
-		{
-			QFont font = painter->font();
-			font.setPointSizeF(8);
-			painter->setFont(font);
-			const QPointF mid = middle.pointAtPercent(0.5);
-			QRectF text_rect(mid.x() - 100, mid.y() - 18, 200, 14);
-			Qt::Alignment alignment = Qt::AlignCenter;
-			if (isBusLine()) {
-				text_rect = busLineCaptionRect(alignment);
-			}
-			painter->drawText(text_rect, int(alignment), name);
-		}
 		painter->restore();
 	}
 		//Draw the second color
@@ -800,6 +780,11 @@ QVariant Conductor::itemChange(GraphicsItemChange change, const QVariant &value)
 	}
 	else if (change == QGraphicsItem::ItemVisibleHasChanged) {
 		calculateTextItemPosition();
+	}
+	else if (change == QGraphicsItem::ItemSelectedHasChanged
+		 && m_bus_name_item) {
+			//It has the color of the conductor
+		m_bus_name_item->update();
 	}
 	else if (change == QGraphicsItem::ItemPositionHasChanged && isSelected()) {
 		adjustHandlerPos();
@@ -1020,12 +1005,6 @@ QPainterPath Conductor::shape() const
 		const qreal margin = thick ? 30 : 10;
 		m_bounding_rect_cache = m_shape_cache.boundingRect()
 				.adjusted(-margin, -margin, margin, margin);
-			//The caption may be wider than the line
-		if (isBusLine())
-		{
-			Qt::Alignment alignment;
-			m_bounding_rect_cache |= busLineCaptionRect(alignment);
-		}
 		m_shape_cache_valid = true;
 	}
 
@@ -1650,6 +1629,7 @@ void Conductor::setPath(const QPainterPath &path)
 	update();
 	if (isBusTrunk()) {
 		refreshBus(m_properties.m_bus);
+		busNameChanged();
 	}
 		//The automatic name follows the elements from left to right
 	if (m_between_bus_terminals) {
@@ -1749,6 +1729,7 @@ void Conductor::setProperties(const ConductorProperties &property)
 	if (isBusMember()) {
 		removeHandler();
 	}
+	busNameChanged();
 	if (m_between_bus_terminals) {
 		BusAnalyzer::busChanged(terminal1);
 	}
@@ -1777,6 +1758,7 @@ void Conductor::busLineChanged()
 		return;
 	}
 	m_bus_line_caption_valid = false;
+	busNameChanged();
 	update();
 }
 
@@ -1922,25 +1904,70 @@ QString Conductor::busCaption() const
 }
 
 /**
-	@brief Conductor::busLineCaptionRect
-	The caption of a bus line is drawn at the middle of the line: above
-	it, or on its right where the line is vertical, else the thick line
-	would hide the caption.
-	@param alignment : set to the alignment of the caption in the rect
-	@return the rect of the caption, in item coordinates
+	@brief Conductor::busNameAnchor
+	@param anchor : set to the middle of the thick part of this conductor,
+	in item coordinates: the name of the bus is drawn near it by default
+	@param vertical : set to true if the line is vertical there
+	@return false if this conductor does not show the name of a bus
 */
-QRectF Conductor::busLineCaptionRect(Qt::Alignment &alignment) const
+bool Conductor::busNameAnchor(QPointF &anchor, bool &vertical) const
 {
-	const QPainterPath line = path();
-	const QPointF mid = line.pointAtPercent(0.5);
-	const qreal angle = line.angleAtPercent(0.5);
-	if (qAbs(angle - 90) < 1 || qAbs(angle - 270) < 1)
-	{
-		alignment = Qt::AlignLeft | Qt::AlignVCenter;
-		return QRectF(mid.x() + 6, mid.y() - 7, 300, 14);
+	if (!isBusTrunk() && !isBusLine()) {
+		return false;
 	}
-	alignment = Qt::AlignCenter;
-	return QRectF(mid.x() - 150, mid.y() - 18, 300, 14);
+	const QPainterPath line = isBusLine() ? path() : busTrunkMiddle();
+	if (line.length() <= 0) {
+		return false;
+	}
+	const qreal angle = line.angleAtPercent(0.5);
+	anchor = line.pointAtPercent(0.5);
+	vertical = qAbs(angle - 90) < 1 || qAbs(angle - 270) < 1;
+	return true;
+}
+
+/**
+	@brief Conductor::busNameChanged
+	The name of the bus shown by this conductor, or its place, changed
+*/
+void Conductor::busNameChanged()
+{
+	if (m_deleting) {
+		return;
+	}
+	const bool shown = isBusTrunk() || isBusLine();
+	if (!m_bus_name_item)
+	{
+		if (!shown) {
+			return;
+		}
+		m_bus_name_item = new BusNameItem(this);
+	}
+	if (m_bus_name_item->isVisibleTo(this) != shown) {
+		m_bus_name_item->setVisible(shown);
+	}
+	m_bus_name_item->busChanged();
+}
+
+/**
+	@brief Conductor::drawnColor
+	@return the color this conductor is drawn with: it depends on the
+	selection, the highlight and the options of the diagram
+*/
+QColor Conductor::drawnColor() const
+{
+	if (must_highlight_ == Normal) {
+		return QColor::fromRgb(69, 137, 255, 255);
+	}
+	if (must_highlight_ == Alert) {
+		return QColor::fromRgb(255, 69, 0, 255);
+	}
+	if (isSelected()) {
+		return Qt::red;
+	}
+	if (diagram() && !diagram()->drawColoredConductors()) {
+		return Qt::black;
+	}
+	return m_properties.color;
 }
 
 /**
@@ -2181,6 +2208,7 @@ QPainterPath Conductor::drawnPath() const
 void Conductor::busGeometryChanged()
 {
 	invalidateShapeCache();
+	busNameChanged();
 	update();
 }
 
@@ -2226,6 +2254,9 @@ Conductor::Highlight Conductor::highlight() const
 void Conductor::setHighlighted(Conductor::Highlight hl) {
 	must_highlight_ = hl;
 	update();
+	if (m_bus_name_item) {
+		m_bus_name_item->update();
+	}
 }
 
 /**

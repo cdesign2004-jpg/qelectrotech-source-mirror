@@ -19,6 +19,7 @@
 #define CONDUCTOR_PROPERTIES_H
 
 #include "qet.h"
+#include <QPointF>
 #include <QColor>
 #include <QSettings>
 
@@ -107,6 +108,12 @@ class ConductorProperties
 			/// Empty: the name is made from the labels of the
 			/// elements at the ends of the trunk
 		QString m_bus_name;
+			/// Place of the name of the bus drawn near its trunk or
+			/// bus line, relative to the default place
+		QPointF m_bus_text_offset;
+		static const int default_bus_text_size = 8;
+			/// Size of the name of the bus, in points
+		int m_bus_text_size = default_bus_text_size;
 
 		int
 		text_size,
