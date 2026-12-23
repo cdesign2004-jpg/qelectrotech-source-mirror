@@ -21,7 +21,7 @@ log() { echo; echo "== $*"; }
 
 SHA="$(git -C "$SRC" rev-parse --short=9 HEAD)"
 BRANCH="${GITHUB_REF_NAME:-$(git -C "$SRC" rev-parse --abbrev-ref HEAD)}"
-NAME="QElectroTech-0.100-dev-$(date +%Y%m%d)-$SHA"
+NAME="QElectroTech-0.100-dev-$(TZ=JST-9 date +%Y%m%d-%H%M)-$SHA"
 DIST="$OUT/$NAME"
 
 log "Copy to $DIST"
