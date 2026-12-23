@@ -76,6 +76,14 @@
 <context>
     <name>BusListDialog</name>
     <message>
+        <source>%1 (different names on its lines: %2)</source>
+        <translation>%1（線ごとに名前が違います：%2）</translation>
+    </message>
+    <message>
+        <source>Set the name again in the properties of a line of the bus</source>
+        <translation>バス線のプロパティで名前を付け直してください</translation>
+    </message>
+    <message>
         <source>Buses of the project</source>
         <translation>プロジェクトのバス</translation>
     </message>
@@ -903,10 +911,6 @@ Note: These options DO NOT allow or block Auto Numberings, only their Update Pol
         </translation>
     </message>
     <message>
-        <source>Bus: %1</source>
-        <translation>バス：%1</translation>
-    </message>
-    <message>
         <location filename="../sources/qetgraphicsitem/conductor.cpp" line="1656"/>
         <source>Modifier les propriétés d&apos;un conducteur</source>
         <comment>undo caption</comment>
@@ -933,6 +937,12 @@ Note: These options DO NOT allow or block Auto Numberings, only their Update Pol
         <source>Auto (%n conductor(s) bundled)</source>
         <translation>
             <numerusform>自動（束ねた線 %n 本）</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <source>Auto (%n wire(s))</source>
+        <translation>
+            <numerusform>自動（%n 本）</numerusform>
         </translation>
     </message>
     <message>

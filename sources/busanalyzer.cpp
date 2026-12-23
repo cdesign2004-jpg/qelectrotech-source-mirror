@@ -154,6 +154,26 @@ BusAnalyzer::Bus BusAnalyzer::busOf(Conductor *bus_line)
 }
 
 /**
+	@brief BusAnalyzer::busChanged
+	The name, the number of wires or the lines of the bus of bus_terminal
+	may have changed: its bus lines have to be drawn again.
+	@param bus_terminal : nothing is done if it is not a bus terminal
+*/
+void BusAnalyzer::busChanged(Terminal *bus_terminal)
+{
+	for (Terminal *terminal : connectedBusTerminals(bus_terminal))
+	{
+		for (Conductor *conductor : terminal->conductors())
+		{
+				//Each line is found from its two ends
+			if (conductor->terminal1 == terminal) {
+				conductor->busLineChanged();
+			}
+		}
+	}
+}
+
+/**
 	@brief BusAnalyzer::connectedBusTerminals
 	@param start : a bus terminal
 	@return start and every bus terminal joined to it by bus lines
@@ -228,6 +248,35 @@ BusAnalyzer::Bus BusAnalyzer::makeBus(const QList<Terminal *> &bus_terminals)
 	for (Element *entry : bus.entries) {
 		labels << entryLabel(entry);
 	}
-	bus.name = labels.join(QLatin1Char('-'));
+	bus.auto_name = labels.join(QLatin1Char('-'));
+
+		//Some entries only have a bus terminal: they say nothing about
+		//the number of wires
+	for (Element *entry : bus.entries)
+	{
+		const int members = memberTerminals(entry).size();
+		if (members && (!bus.auto_wires || members < bus.auto_wires)) {
+			bus.auto_wires = members;
+		}
+	}
+
+		//Every line should have the same name and number of wires, but
+		//another program may write them on some lines only
+	for (const Conductor *line : bus.lines)
+	{
+		if (!line->isBusLine()) {
+			continue;
+		}
+		const ConductorProperties properties = line->properties();
+		const QString name = properties.m_bus_name.trimmed();
+		if (!name.isEmpty() && !bus.set_names.contains(name)) {
+			bus.set_names << name;
+		}
+		bus.set_wires = qMax(bus.set_wires, properties.m_bus_wires);
+	}
+	bus.set_names.sort();
+	bus.name = bus.set_names.isEmpty() ? bus.auto_name
+					   : bus.set_names.first();
+	bus.wires = bus.set_wires ? bus.set_wires : bus.auto_wires;
 	return bus;
 }

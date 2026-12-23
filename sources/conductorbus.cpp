@@ -17,6 +17,7 @@
 */
 #include "conductorbus.h"
 
+#include "busanalyzer.h"
 #include "conductorproperties.h"
 #include "qetgraphicsitem/conductor.h"
 #include "qetgraphicsitem/terminal.h"
@@ -43,8 +44,9 @@ void setBus(Conductor *conductor, const QString &bus, bool trunk,
 	new_properties.m_bus_trunk = trunk;
 		//A conductor leaving its bus does not keep the name and the
 		//number of wires of the bus, they would come back if it was
-		//bundled again
-	if (bus.isEmpty()) {
+		//bundled again. A bus line (between two bus terminals) has its
+		//own name: it keeps it.
+	if (bus.isEmpty() && !BusAnalyzer::isBusLine(conductor)) {
 		new_properties.m_bus_name.clear();
 		new_properties.m_bus_wires = 0;
 	}

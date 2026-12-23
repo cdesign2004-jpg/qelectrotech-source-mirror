@@ -85,6 +85,20 @@ void BusListDialog::fill()
 			auto bus_item = new QTreeWidgetItem(m_tree);
 			bus_item->setText(0, folio);
 			bus_item->setText(1, bus.name);
+				//Another program wrote different names on the
+				//lines of the bus
+			if (bus.set_names.size() > 1)
+			{
+				bus_item->setText(1, tr("%1 (different names on its "
+							"lines: %2)")
+						  .arg(bus.name,
+						       bus.set_names.join(
+							QStringLiteral(", "))));
+				bus_item->setForeground(1, Qt::red);
+				bus_item->setToolTip(1, tr("Set the name again in the "
+							   "properties of a line of "
+							   "the bus"));
+			}
 			bus_item->setText(2, QString::number(bus.entries.size()));
 			bus_item->setData(0, Qt::UserRole, m_bus_lines.size());
 			m_bus_lines << qMakePair(diagram, bus.lines);

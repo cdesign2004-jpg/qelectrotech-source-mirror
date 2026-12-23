@@ -98,6 +98,10 @@ class Conductor : public QGraphicsObject
 		void setPath(const QPainterPath &path);
 		QPainterPath path() const;
 
+			// Line between two bus terminals, see BusAnalyzer
+		bool isBusLine() const;
+		void busLineChanged();
+
 			// Bus made of conductors: a trunk and its members
 		bool isBusTrunk() const;
 		bool isBusMember() const;
@@ -228,9 +232,17 @@ class Conductor : public QGraphicsObject
 		mutable QPainterPath m_shape_cache;
 		mutable QRectF m_bounding_rect_cache;
 		mutable bool m_shape_cache_valid = false;
+			/// Both ends are bus terminals (the terminals of a
+			/// conductor and their names never change)
+		const bool m_between_bus_terminals;
+			/// Caption of a bus line, kept until busLineChanged():
+			/// the whole bus has to be read to make it
+		mutable QString m_bus_line_caption;
+		mutable bool m_bus_line_caption_valid = false;
 	
 	private:
 		void invalidateShapeCache();
+		QRectF busLineCaptionRect(Qt::Alignment &alignment) const;
 		void busGeometryChanged();
 		void refreshBus(const QString &bus) const;
 		bool busBreakoutPoints(QPointF &first, QPointF &last) const;

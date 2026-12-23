@@ -18,6 +18,7 @@
 #include "../utils/perflog.h"
 #include "../qetgraphicsitem/terminal.h"
 
+#include "../busanalyzer.h"
 #include "../conductorautonumerotation.h"
 #include "../diagram.h"
 #include "../undocommand/addgraphicsobjectcommand.h"
@@ -149,6 +150,7 @@ bool Terminal::addConductor(Conductor *conductor)
 
 	m_conductors_list.append(conductor);
 	emit conductorWasAdded(conductor);
+	BusAnalyzer::busChanged(this);
 	return(true);
 }
 
@@ -163,6 +165,7 @@ void Terminal::removeConductor(Conductor *conductor)
 	if (index == -1) return;
 	m_conductors_list.removeAt(index);
 	emit conductorWasRemoved(conductor);
+	BusAnalyzer::busChanged(this);
 }
 
 /**

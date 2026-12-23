@@ -49,6 +49,9 @@ class ConductorPropertiesDialog : public QDialog
 		QString busName() const;
 
 	private:
+		void addBusGroup(const QString &name, const QString &auto_name,
+				 int wires, const QString &auto_wires_text);
+
 		Ui::ConductorPropertiesDialog *ui;
 		ConductorPropertiesWidget *m_cpw;
 			/// Number of wires of the bus of the conductor, or

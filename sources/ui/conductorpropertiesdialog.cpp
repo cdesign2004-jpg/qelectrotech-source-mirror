@@ -19,6 +19,7 @@
 #include "conductorpropertiesdialog.h"
 
 #include "../QPropertyUndoCommand/qpropertyundocommand.h"
+#include "../busanalyzer.h"
 #include "../diagram.h"
 #include "../qetgraphicsitem/conductor.h"
 #include "conductorpropertieswidget.h"
@@ -55,25 +56,52 @@ ConductorPropertiesDialog::ConductorPropertiesDialog(
 		//kept on its trunk, whichever conductor of the bus is edited
 	if (Conductor *trunk = conductor->busTrunk())
 	{
-		auto group = new QGroupBox(tr("Bus"), this);
-		auto layout = new QFormLayout(group);
-		m_bus_name_le = new QLineEdit(trunk->properties().m_bus_name, group);
-		m_bus_name_le->setPlaceholderText(conductor->busAutoName());
-		m_bus_name_le->setClearButtonEnabled(true);
-		m_bus_name_le->setToolTip(
-					tr("Empty: the name is made from the labels of the "
-					   "elements at the ends of the bus (%1)")
-					.arg(conductor->busAutoName()));
-		layout->addRow(tr("Name:"), m_bus_name_le);
-		m_bus_wires_sb = new QSpinBox(group);
-		m_bus_wires_sb->setRange(0, 999);
-		m_bus_wires_sb->setSpecialValueText(
-					tr("Auto (%n conductor(s) bundled)", nullptr,
-					   conductor->busConductors().size()));
-		m_bus_wires_sb->setValue(trunk->properties().m_bus_wires);
-		layout->addRow(tr("Number of wires:"), m_bus_wires_sb);
-		ui -> main_layout -> insertWidget(1, group);
+		addBusGroup(trunk->properties().m_bus_name,
+			    conductor->busAutoName(),
+			    trunk->properties().m_bus_wires,
+			    tr("Auto (%n conductor(s) bundled)", nullptr,
+			       conductor->busConductors().size()));
 	}
+		//The bus lines between two bus terminals: every line of the
+		//bus has the same name and number of wires
+	else if (conductor->isBusLine())
+	{
+		const BusAnalyzer::Bus bus = BusAnalyzer::busOf(conductor);
+		addBusGroup(bus.set_names.value(0), bus.auto_name,
+			    bus.set_wires,
+			    tr("Auto (%n wire(s))", nullptr, bus.auto_wires));
+	}
+}
+
+/**
+	@brief ConductorPropertiesDialog::addBusGroup
+	Add the group to edit the bus of the conductor
+	@param name : the name set by the user, or an empty string
+	@param auto_name : the name of the bus when name is empty
+	@param wires : the number of wires set by the user, or 0
+	@param auto_wires_text : the text shown when wires is 0
+*/
+void ConductorPropertiesDialog::addBusGroup(const QString &name,
+					    const QString &auto_name,
+					    int wires,
+					    const QString &auto_wires_text)
+{
+	auto group = new QGroupBox(tr("Bus"), this);
+	auto layout = new QFormLayout(group);
+	m_bus_name_le = new QLineEdit(name, group);
+	m_bus_name_le->setPlaceholderText(auto_name);
+	m_bus_name_le->setClearButtonEnabled(true);
+	m_bus_name_le->setToolTip(
+				tr("Empty: the name is made from the labels of the "
+				   "elements at the ends of the bus (%1)")
+				.arg(auto_name));
+	layout->addRow(tr("Name:"), m_bus_name_le);
+	m_bus_wires_sb = new QSpinBox(group);
+	m_bus_wires_sb->setRange(0, 999);
+	m_bus_wires_sb->setSpecialValueText(auto_wires_text);
+	m_bus_wires_sb->setValue(wires);
+	layout->addRow(tr("Number of wires:"), m_bus_wires_sb);
+	ui -> main_layout -> insertWidget(1, group);
 }
 
 /**
@@ -126,14 +154,29 @@ void ConductorPropertiesDialog::PropertiesDialog(Conductor *conductor,
 		}
 	}
 
-	if (Conductor *trunk = conductor->busTrunk())
+		//The conductors which keep the name and the number of wires
+		//of the bus
+	QList<Conductor *> bus_conductors;
+	if (Conductor *trunk = conductor->busTrunk()) {
+		bus_conductors << trunk;
+	}
+	else if (conductor->isBusLine())
 	{
-		if (!new_properties.contains(trunk)) {
-			edited << trunk;
-			new_properties.insert(trunk, trunk->properties());
+		for (Conductor *line : BusAnalyzer::busOf(conductor).lines)
+		{
+			if (line->isBusLine()) {
+				bus_conductors << line;
+			}
 		}
-		new_properties[trunk].m_bus_wires = cpd.busWires();
-		new_properties[trunk].m_bus_name = cpd.busName();
+	}
+	for (Conductor *c : qAsConst(bus_conductors))
+	{
+		if (!new_properties.contains(c)) {
+			edited << c;
+			new_properties.insert(c, c->properties());
+		}
+		new_properties[c].m_bus_wires = cpd.busWires();
+		new_properties[c].m_bus_name = cpd.busName();
 	}
 
 	auto undo = new QUndoCommand(

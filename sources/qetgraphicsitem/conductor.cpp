@@ -89,7 +89,9 @@ Conductor::Conductor(Terminal *p1, Terminal* p2) :
 	m_moving_segment(false),
 	modified_path(false),
 	has_to_save_profile(false),
-	must_highlight_(Conductor::None)
+	must_highlight_(Conductor::None),
+	m_between_bus_terminals(BusAnalyzer::isBusTerminal(p1)
+				&& BusAnalyzer::isBusTerminal(p2))
 {
 		//set Zvalue at 11 to be upper than the DiagramImageItem and element
 	setZValue(11);
@@ -134,6 +136,20 @@ Conductor::Conductor(Terminal *p1, Terminal* p2) :
 		setProperties(p1->diagram()->defaultConductorProperties);
 	else if (p2->diagram())
 		setProperties(p2->diagram()->defaultConductorProperties);
+
+		//The name of a bus is made from the labels of its elements
+	if (m_between_bus_terminals)
+	{
+		for (Terminal *terminal : {terminal1, terminal2})
+		{
+			if (Element *element = terminal->parentElement()) {
+				connect(element, &Element::elementInfoChange,
+					this, [this]() {
+					BusAnalyzer::busChanged(terminal1);
+				});
+			}
+		}
+	}
 }
 
 /**
@@ -548,13 +564,14 @@ void Conductor::paint(QPainter *painter, const QStyleOptionGraphicsItem *options
 		//Draw the conductor
 	painter -> drawPath(drawnPath());
 		//The trunk of a bus: a thick line between its breakout points
-		//and the name of the bus
-	if (isBusTrunk())
+		//and the name of the bus. A bus line is thick from end to end.
+	if (isBusTrunk() || isBusLine())
 	{
 		QPen trunk_pen = final_conductor_pen;
 		trunk_pen.setStyle(Qt::SolidLine);
 		trunk_pen.setWidthF(final_conductor_pen.widthF() + 4);
-		const QPainterPath middle = busTrunkMiddle();
+		const QPainterPath middle = isBusLine() ? path()
+							: busTrunkMiddle();
 		painter->save();
 		painter->setPen(trunk_pen);
 		painter->drawPath(middle);
@@ -565,8 +582,12 @@ void Conductor::paint(QPainter *painter, const QStyleOptionGraphicsItem *options
 			font.setPointSizeF(8);
 			painter->setFont(font);
 			const QPointF mid = middle.pointAtPercent(0.5);
-			const QRectF text_rect(mid.x() - 100, mid.y() - 18, 200, 14);
-			painter->drawText(text_rect, Qt::AlignCenter, name);
+			QRectF text_rect(mid.x() - 100, mid.y() - 18, 200, 14);
+			Qt::Alignment alignment = Qt::AlignCenter;
+			if (isBusLine()) {
+				text_rect = busLineCaptionRect(alignment);
+			}
+			painter->drawText(text_rect, int(alignment), name);
 		}
 		painter->restore();
 	}
@@ -711,8 +732,11 @@ void Conductor::mouseReleaseEvent(QGraphicsSceneMouseEvent *event)
 */
 void Conductor::hoverEnterEvent(QGraphicsSceneHoverEvent *event) {
 	Q_UNUSED(event);
-	if (BusAnalyzer::isBusLine(this)) {
-		setToolTip(tr("Bus: %1").arg(BusAnalyzer::busOf(this).name));
+	if (isBusLine())
+	{
+		const BusAnalyzer::Bus bus = BusAnalyzer::busOf(this);
+		setToolTip(tr("Bus: %1, %n wire(s)", nullptr, bus.wires)
+			   .arg(bus.name));
 	}
 	else if (busTrunk())
 	{
@@ -985,16 +1009,23 @@ QPainterPath Conductor::shape() const
 		QPainterPathStroker pps;
 		pps.setWidth(m_mouse_over? 5 : 1);
 		pps.setJoinStyle(conductor_pen.joinStyle());
-			//A bus trunk is drawn thick: it can be grabbed anywhere
+			//A bus is drawn thick: it can be grabbed anywhere
 			//on its visible width
-		if (isBusTrunk()) {
+		const bool thick = isBusTrunk() || isBusLine();
+		if (thick) {
 			pps.setWidth(m_mouse_over? 12 : 8);
 		}
 
 		m_shape_cache = pps.createStroke(drawnPath());
-		const qreal margin = isBusTrunk() ? 30 : 10;
+		const qreal margin = thick ? 30 : 10;
 		m_bounding_rect_cache = m_shape_cache.boundingRect()
 				.adjusted(-margin, -margin, margin, margin);
+			//The caption may be wider than the line
+		if (isBusLine())
+		{
+			Qt::Alignment alignment;
+			m_bounding_rect_cache |= busLineCaptionRect(alignment);
+		}
 		m_shape_cache_valid = true;
 	}
 
@@ -1620,6 +1651,10 @@ void Conductor::setPath(const QPainterPath &path)
 	if (isBusTrunk()) {
 		refreshBus(m_properties.m_bus);
 	}
+		//The automatic name follows the elements from left to right
+	if (m_between_bus_terminals) {
+		BusAnalyzer::busChanged(terminal1);
+	}
 }
 
 QPainterPath Conductor::path() const
@@ -1714,8 +1749,35 @@ void Conductor::setProperties(const ConductorProperties &property)
 	if (isBusMember()) {
 		removeHandler();
 	}
+	if (m_between_bus_terminals) {
+		BusAnalyzer::busChanged(terminal1);
+	}
 
 	emit propertiesChange();
+}
+
+/**
+	@brief Conductor::isBusLine
+	@return true if this conductor is a bus line: both its ends are bus
+	terminals (see BusAnalyzer) and it is not in a bus made of conductors,
+	which has its own name and number of wires
+*/
+bool Conductor::isBusLine() const
+{
+	return m_between_bus_terminals && m_properties.m_bus.isEmpty();
+}
+
+/**
+	@brief Conductor::busLineChanged
+	The bus of this bus line changed: make its caption again and draw it
+*/
+void Conductor::busLineChanged()
+{
+	if (!m_between_bus_terminals) {
+		return;
+	}
+	m_bus_line_caption_valid = false;
+	update();
 }
 
 /**
@@ -1831,16 +1893,54 @@ int Conductor::busWires() const
 
 /**
 	@brief Conductor::busCaption
-	@return the text drawn along the trunk of the bus:
+	@return the text drawn along the trunk of the bus or the bus line:
 	its name and its number of wires, e.g. "CN1-CN2 [3]"
 */
 QString Conductor::busCaption() const
 {
+	if (isBusLine())
+	{
+		if (!m_bus_line_caption_valid)
+		{
+			PerfLog::Scope perf_scope("Conductor::busCaption");
+			const BusAnalyzer::Bus bus = BusAnalyzer::busOf(
+						const_cast<Conductor *>(this));
+			m_bus_line_caption = bus.name;
+			if (bus.wires) {
+				m_bus_line_caption += QStringLiteral(" [%1]")
+						      .arg(bus.wires);
+			}
+			m_bus_line_caption_valid = true;
+		}
+		return m_bus_line_caption;
+	}
 	const QString name = busName();
 	if (name.isEmpty()) {
 		return name;
 	}
 	return name + QStringLiteral(" [%1]").arg(busWires());
+}
+
+/**
+	@brief Conductor::busLineCaptionRect
+	The caption of a bus line is drawn at the middle of the line: above
+	it, or on its right where the line is vertical, else the thick line
+	would hide the caption.
+	@param alignment : set to the alignment of the caption in the rect
+	@return the rect of the caption, in item coordinates
+*/
+QRectF Conductor::busLineCaptionRect(Qt::Alignment &alignment) const
+{
+	const QPainterPath line = path();
+	const QPointF mid = line.pointAtPercent(0.5);
+	const qreal angle = line.angleAtPercent(0.5);
+	if (qAbs(angle - 90) < 1 || qAbs(angle - 270) < 1)
+	{
+		alignment = Qt::AlignLeft | Qt::AlignVCenter;
+		return QRectF(mid.x() + 6, mid.y() - 7, 300, 14);
+	}
+	alignment = Qt::AlignCenter;
+	return QRectF(mid.x() - 150, mid.y() - 18, 300, 14);
 }
 
 /**
