@@ -25,6 +25,7 @@
 
 class Conductor;
 class ConductorPropertiesWidget;
+class QLineEdit;
 class QSpinBox;
 
 namespace Ui {
@@ -45,6 +46,7 @@ class ConductorPropertiesDialog : public QDialog
 		ConductorProperties properties() const;
 		bool applyAll() const;
 		int busWires() const;
+		QString busName() const;
 
 	private:
 		Ui::ConductorPropertiesDialog *ui;
@@ -52,6 +54,8 @@ class ConductorPropertiesDialog : public QDialog
 			/// Number of wires of the bus of the conductor, or
 			/// nullptr if the conductor is not in a bus
 		QSpinBox *m_bus_wires_sb = nullptr;
+			/// Name of the bus set by the user, or nullptr
+		QLineEdit *m_bus_name_le = nullptr;
 };
 
 #endif // CONDUCTORPROPERTIESDIALOG_H

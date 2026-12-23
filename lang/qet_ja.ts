@@ -940,6 +940,10 @@ Note: These options DO NOT allow or block Auto Numberings, only their Update Pol
         <translation>本数：</translation>
     </message>
     <message>
+        <source>Empty: the name is made from the labels of the elements at the ends of the bus (%1)</source>
+        <translation>空欄：バスの両端のエレメントのラベルから名前を作ります（%1）</translation>
+    </message>
+    <message>
         <location filename="../sources/ui/conductorpropertiesdialog.ui" line="14"/>
         <source>Éditer les propriétés d&apos;un conducteur</source>
         <translation>導体の属性編集</translation>

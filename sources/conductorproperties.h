@@ -103,6 +103,10 @@ class ConductorProperties
 			/// Number of wires of the bus, set on its trunk.
 			/// 0: not set, the bundled conductors are counted
 		int m_bus_wires = 0;
+			/// Name of the bus, set on its trunk by the user.
+			/// Empty: the name is made from the labels of the
+			/// elements at the ends of the trunk
+		QString m_bus_name;
 
 		int
 		text_size,

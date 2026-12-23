@@ -41,6 +41,13 @@ void setBus(Conductor *conductor, const QString &bus, bool trunk,
 	ConductorProperties new_properties = conductor->properties();
 	new_properties.m_bus = bus;
 	new_properties.m_bus_trunk = trunk;
+		//A conductor leaving its bus does not keep the name and the
+		//number of wires of the bus, they would come back if it was
+		//bundled again
+	if (bus.isEmpty()) {
+		new_properties.m_bus_name.clear();
+		new_properties.m_bus_wires = 0;
+	}
 	if (new_properties == conductor->properties()) {
 		return;
 	}

@@ -27,6 +27,7 @@
 #include <QFormLayout>
 #include <QGroupBox>
 #include <QLabel>
+#include <QLineEdit>
 #include <QSpinBox>
 
 /**
@@ -50,13 +51,20 @@ ConductorPropertiesDialog::ConductorPropertiesDialog(
 	}
 	ui -> main_layout -> insertWidget(0, m_cpw);
 
-		//The bus made of conductors: its number of wires is kept
-		//on its trunk, whichever conductor of the bus is edited
+		//The bus made of conductors: its name and number of wires are
+		//kept on its trunk, whichever conductor of the bus is edited
 	if (Conductor *trunk = conductor->busTrunk())
 	{
 		auto group = new QGroupBox(tr("Bus"), this);
 		auto layout = new QFormLayout(group);
-		layout->addRow(tr("Name:"), new QLabel(conductor->busName(), group));
+		m_bus_name_le = new QLineEdit(trunk->properties().m_bus_name, group);
+		m_bus_name_le->setPlaceholderText(conductor->busAutoName());
+		m_bus_name_le->setClearButtonEnabled(true);
+		m_bus_name_le->setToolTip(
+					tr("Empty: the name is made from the labels of the "
+					   "elements at the ends of the bus (%1)")
+					.arg(conductor->busAutoName()));
+		layout->addRow(tr("Name:"), m_bus_name_le);
 		m_bus_wires_sb = new QSpinBox(group);
 		m_bus_wires_sb->setRange(0, 999);
 		m_bus_wires_sb->setSpecialValueText(
@@ -97,6 +105,7 @@ void ConductorPropertiesDialog::PropertiesDialog(Conductor *conductor,
 		p.m_bus = c->properties().m_bus;
 		p.m_bus_trunk = c->properties().m_bus_trunk;
 		p.m_bus_wires = c->properties().m_bus_wires;
+		p.m_bus_name = c->properties().m_bus_name;
 		return p;
 	};
 
@@ -124,6 +133,7 @@ void ConductorPropertiesDialog::PropertiesDialog(Conductor *conductor,
 			new_properties.insert(trunk, trunk->properties());
 		}
 		new_properties[trunk].m_bus_wires = cpd.busWires();
+		new_properties[trunk].m_bus_name = cpd.busName();
 	}
 
 	auto undo = new QUndoCommand(
@@ -177,4 +187,15 @@ bool ConductorPropertiesDialog::applyAll() const
 int ConductorPropertiesDialog::busWires() const
 {
 	return m_bus_wires_sb ? m_bus_wires_sb->value() : 0;
+}
+
+/**
+	@brief ConductorPropertiesDialog::busName
+	@return the name of the bus of the edited conductor set by the user:
+	empty when the name is made from the labels, or the conductor is not
+	in a bus
+*/
+QString ConductorPropertiesDialog::busName() const
+{
+	return m_bus_name_le ? m_bus_name_le->text().trimmed() : QString();
 }

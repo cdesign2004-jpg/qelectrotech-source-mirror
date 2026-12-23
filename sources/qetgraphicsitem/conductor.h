@@ -104,6 +104,7 @@ class Conductor : public QGraphicsObject
 		Conductor *busTrunk() const;
 		QList<Conductor *> busConductors() const;
 		QString busName() const;
+		QString busAutoName() const;
 		int busWires() const;
 		QString busCaption() const;
 		QPainterPath drawnPath() const;

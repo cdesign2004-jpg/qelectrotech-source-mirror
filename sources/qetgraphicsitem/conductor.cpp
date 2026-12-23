@@ -1787,6 +1787,22 @@ Conductor *Conductor::busTrunk() const
 QString Conductor::busName() const
 {
 	const Conductor *trunk = busTrunk();
+	if (trunk && !trunk->m_properties.m_bus_name.isEmpty()) {
+		return trunk->m_properties.m_bus_name;
+	}
+	return busAutoName();
+}
+
+/**
+	@brief Conductor::busAutoName
+	@return the name of the bus of this conductor made from the labels of
+	the elements at the ends of its trunk (e.g. CN1-CN2), whatever the name
+	set by the user. Empty if this conductor is not in a bus made of
+	conductors.
+*/
+QString Conductor::busAutoName() const
+{
+	const Conductor *trunk = busTrunk();
 	if (!trunk || !trunk->terminal1 || !trunk->terminal2) {
 		return QString();
 	}
