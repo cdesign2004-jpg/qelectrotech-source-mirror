@@ -81,6 +81,221 @@
     </message>
 </context>
 <context>
+    <name>QetHarnessDock</name>
+    <message>
+        <source>No.</source>
+        <translation>番号</translation>
+    </message>
+    <message>
+        <source>Name</source>
+        <translation>名前</translation>
+    </message>
+    <message>
+        <source>Parts</source>
+        <translation>部品</translation>
+    </message>
+    <message>
+        <source>Wire</source>
+        <translation>線材</translation>
+    </message>
+    <message>
+        <source>Cable</source>
+        <translation>ケーブル</translation>
+    </message>
+    <message>
+        <source>Twist</source>
+        <translation>より線処理</translation>
+    </message>
+    <message>
+        <source>A click selects the parts of the harness in the diagram, a double click also shows them</source>
+        <translation>クリックでハーネスの部品を図面上で選択し、ダブルクリックでその場所も表示します</translation>
+    </message>
+    <message>
+        <source>Item</source>
+        <translation>項目</translation>
+    </message>
+    <message>
+        <source>Setting</source>
+        <translation>設定</translation>
+    </message>
+    <message>
+        <source>Select an element or a conductor in the diagram to see its settings</source>
+        <translation>図面でエレメントか導線を選ぶと、その設定を表示します</translation>
+    </message>
+    <message>
+        <source>Harnesses</source>
+        <translation>ハーネス</translation>
+    </message>
+    <message>
+        <source>Raw JSON</source>
+        <translation>生の JSON</translation>
+    </message>
+    <message>
+        <source>No project is open</source>
+        <translation>プロジェクトが開かれていません</translation>
+    </message>
+    <message>
+        <source>This .qet file has no settings of QetHarness</source>
+        <translation>この .qet には QetHarness の設定がありません</translation>
+    </message>
+    <message>
+        <source>These settings (version %1) can&apos;t be read by this QElectroTech: only their text is shown</source>
+        <translation>この設定（version %1）は、この QElectroTech では読み取れません。生のテキストだけを表示します</translation>
+    </message>
+    <message>
+        <source>not in the drawing</source>
+        <translation>図面に該当なし</translation>
+    </message>
+    <message>
+        <source>Folio %1</source>
+        <translation>フォリオ %1</translation>
+    </message>
+    <message>
+        <source>Settings of the wires</source>
+        <translation>線ごとの指定</translation>
+    </message>
+    <message>
+        <source>End treatments</source>
+        <translation>端末処理</translation>
+    </message>
+    <message>
+        <source>Drawing information</source>
+        <translation>図面の情報</translation>
+    </message>
+    <message>
+        <source>Part number</source>
+        <translation>品番</translation>
+    </message>
+    <message>
+        <source>Title</source>
+        <translation>品名</translation>
+    </message>
+    <message>
+        <source>Revision</source>
+        <translation>Rev</translation>
+    </message>
+    <message>
+        <source>Date</source>
+        <translation>日付</translation>
+    </message>
+    <message>
+        <source>Revision note</source>
+        <translation>改訂内容</translation>
+    </message>
+    <message>
+        <source>Drawn by</source>
+        <translation>作成</translation>
+    </message>
+    <message>
+        <source>Checked by</source>
+        <translation>確認</translation>
+    </message>
+    <message>
+        <source>Approved by</source>
+        <translation>承認</translation>
+    </message>
+    <message>
+        <source>Notes</source>
+        <translation>注記</translation>
+    </message>
+    <message>
+        <source>Automatic</source>
+        <translation>（手で変えた項目なし）</translation>
+    </message>
+    <message>
+        <source>In no harness</source>
+        <translation>どのハーネスにも入っていません</translation>
+    </message>
+    <message>
+        <source>Default of the harness: %1</source>
+        <translation>ハーネスの既定：%1</translation>
+    </message>
+    <message>
+        <source>This wire: %1</source>
+        <translation>この線の指定：%1</translation>
+    </message>
+    <message>
+        <source>Harness: %1</source>
+        <translation>ハーネス：%1</translation>
+    </message>
+    <message>
+        <source>Contact: %1</source>
+        <translation>コンタクト：%1</translation>
+    </message>
+    <message>
+        <source>Crimp terminal: %1</source>
+        <translation>圧着端子：%1</translation>
+    </message>
+    <message>
+        <source>Twisted pairs</source>
+        <translation>ツイストペア（2 本ずつ）</translation>
+    </message>
+    <message>
+        <source>All wires twisted</source>
+        <translation>全線より合わせ</translation>
+    </message>
+    <message>
+        <source> (pitch %1 mm)</source>
+        <translation>、ピッチ %1 mm</translation>
+    </message>
+    <message>
+        <source>Crimp contact</source>
+        <translation>圧着コンタクト</translation>
+    </message>
+    <message>
+        <source>Crimp terminal</source>
+        <translation>圧着端子</translation>
+    </message>
+    <message>
+        <source>Soldered</source>
+        <translation>はんだ付け</translation>
+    </message>
+    <message>
+        <source>Screwed (bare wire)</source>
+        <translation>ねじ止め（裸線）</translation>
+    </message>
+    <message>
+        <source>Insulation displacement</source>
+        <translation>圧接</translation>
+    </message>
+    <message>
+        <source>Flat cable (insulation displacement)</source>
+        <translation>フラットケーブル（圧接）</translation>
+    </message>
+    <message>
+        <source>Other</source>
+        <translation>その他</translation>
+    </message>
+    <message>
+        <source>None (wire coming out of the device)</source>
+        <translation>なし（機器から直接出ている線）</translation>
+    </message>
+    <message>
+        <source>strip %1 mm</source>
+        <translation>むき長さ %1 mm</translation>
+    </message>
+    <message>
+        <source>pre-tinned</source>
+        <translation>予備はんだ</translation>
+    </message>
+    <message>
+        <source>heat shrink tube %1</source>
+        <translation>熱収縮チューブ %1</translation>
+    </message>
+    <message>
+        <source>a mark tube on each wire</source>
+        <translation>マークチューブ 1 本ずつ</translation>
+    </message>
+    <message>
+        <source>no mark tube</source>
+        <translation>マークチューブなし</translation>
+    </message>
+    <message>
+        <source>note: %1</source>
+        <translation>メモ：%1</translation>
+    </message>
+</context>
+<context>
     <name>BusListDialog</name>
     <message>
         <source>%1 (different names on its lines: %2)</source>

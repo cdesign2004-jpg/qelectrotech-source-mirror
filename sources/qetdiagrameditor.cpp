@@ -38,6 +38,7 @@
 #include "recentfiles.h"
 #include "ui/bomexportdialog.h"
 #include "ui/buslistdialog.h"
+#include "ui/qetharnessdock.h"
 #include "ui/updateelementsdialog.h"
 #include "elementupdater.h"
 #include "qetgraphicsitem/terminal.h"
@@ -116,6 +117,7 @@ QETDiagramEditor::QETDiagramEditor(const QStringList &files, QWidget *parent) :
 	setUpUndoStack();
 	setUpSelectionPropertiesEditor();
 	setUpAutonumberingWidget();
+	setUpQetHarnessDock();
 
 	setUpActions();
 	setUpToolBar();
@@ -137,6 +139,11 @@ QETDiagramEditor::QETDiagramEditor(const QStringList &files, QWidget *parent) :
 		 SLOT(slot_updatePasteAction()));
 
 	readSettings();
+		//The docks of the sides use the whole height: else they press
+		//the bottom ones when the selection makes them higher.
+		//After readSettings(), which restores the corners
+	setCorner(Qt::BottomLeftCorner, Qt::LeftDockWidgetArea);
+	setCorner(Qt::BottomRightCorner, Qt::RightDockWidgetArea);
 	show();
 
 		//If valid file path is given as arguments
@@ -249,6 +256,55 @@ void QETDiagramEditor::setUpSelectionPropertiesEditor()
 	m_selection_properties_editor = new DiagramPropertiesEditorDockWidget(this);
 	m_selection_properties_editor -> setObjectName("diagram_properties_editor_dock_widget");
 	addDockWidget(Qt::RightDockWidgetArea, m_selection_properties_editor);
+}
+
+/**
+	@brief QETDiagramEditor::setUpQetHarnessDock
+	Setup the dock which shows the settings of QetHarness, hidden until
+	the user asks for it
+*/
+void QETDiagramEditor::setUpQetHarnessDock()
+{
+	m_qetharness_dock = new QetHarnessDock(this);
+	addDockWidget(Qt::BottomDockWidgetArea, m_qetharness_dock);
+	resizeDocks({m_qetharness_dock}, {260}, Qt::Vertical);
+	m_qetharness_dock->hide();
+	connect(m_qetharness_dock, &QetHarnessDock::elementsActivated, this,
+		[this](const QList<Element *> &elements, bool show)
+	{
+		if (elements.isEmpty()) {
+			return;
+		}
+			//Stay on the current folio if it has one of them
+		DiagramView *view = currentDiagramView();
+		Diagram *diagram = view ? view->diagram() : nullptr;
+		bool found = false;
+		for (Element *element : elements) {
+			found |= element->diagram() == diagram;
+		}
+		if (!found) {
+			diagram = elements.first()->diagram();
+		}
+		ProjectView *project_view = findProject(diagram);
+		if (!project_view) {
+			return;
+		}
+		project_view->showDiagram(diagram);
+		diagram->clearSelection();
+		QRectF rect;
+		for (Element *element : elements)
+		{
+			if (element->diagram() == diagram)
+			{
+				element->setSelected(true);
+				rect |= element->sceneBoundingRect();
+			}
+		}
+		view = project_view->currentDiagram();
+		if (show && view) {
+			view->centerOn(rect.center());
+		}
+	});
 }
 
 /**
@@ -949,6 +1005,7 @@ void QETDiagramEditor::setUpMenu()
 	menu_project -> addAction(m_csv_export);
 	menu_project -> addAction(m_project_export_conductor_num);
 	menu_project -> addAction(m_project_bus_list);
+	menu_project -> addAction(m_qetharness_dock->toggleViewAction());
 	menu_project -> addAction(m_project_update_elements);
 	menu_project -> addAction(m_project_reload);
 	menu_project -> addAction(m_terminal_strip_dialog);
@@ -1700,6 +1757,7 @@ void QETDiagramEditor::slot_updateActions()
 	slot_updatePasteAction();
 	slot_updateComplexActions();
 	slot_updateAutoNumDock();
+	m_qetharness_dock->setProject(currentProject());
 }
 
 /**
@@ -2514,6 +2572,7 @@ void QETDiagramEditor::selectionChanged()
 	DiagramView *dv = currentDiagramView();
 	if (dv && dv->diagram())
 		m_selection_properties_editor->setDiagram(dv->diagram());
+	m_qetharness_dock->setDiagram(dv ? dv->diagram() : nullptr);
 }
 
 

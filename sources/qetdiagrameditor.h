@@ -34,6 +34,7 @@
 class QMdiSubWindow;
 class QETProject;
 class QETResult;
+class QetHarnessDock;
 class ProjectView;
 class CustomElement;
 class Diagram;
@@ -88,6 +89,7 @@ class QETDiagramEditor : public QETMainWindow
 		void setUpUndoStack     ();
 		void setUpSelectionPropertiesEditor();
 		void setUpAutonumberingWidget();
+		void setUpQetHarnessDock();
 		void setUpActions       ();
 		void setUpToolBar       ();
 		void setUpMenu          ();
@@ -252,6 +254,8 @@ class QETDiagramEditor : public QETMainWindow
 		*m_depth_tool_bar    = nullptr;
 		
 		QUndoGroup undo_group;
+			/// Settings of QetHarness of the current project
+		QetHarnessDock *m_qetharness_dock = nullptr;
 			/// Watch the files of the opened projects, to tell when
 			/// another program changes them
 		QFileSystemWatcher m_project_file_watcher;

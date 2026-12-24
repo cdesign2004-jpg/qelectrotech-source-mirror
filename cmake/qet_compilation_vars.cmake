@@ -111,6 +111,10 @@ set(QET_SRC_FILES
   ${QET_DIR}/sources/bordertitleblock.h
   ${QET_DIR}/sources/conductorautonumerotation.cpp
   ${QET_DIR}/sources/conductorautonumerotation.h
+  ${QET_DIR}/sources/qetharnessdata.cpp
+  ${QET_DIR}/sources/qetharnessdata.h
+  ${QET_DIR}/sources/ui/qetharnessdock.cpp
+  ${QET_DIR}/sources/ui/qetharnessdock.h
   ${QET_DIR}/sources/busanalyzer.cpp
   ${QET_DIR}/sources/busanalyzer.h
   ${QET_DIR}/sources/elementupdater.cpp
