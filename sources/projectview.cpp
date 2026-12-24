@@ -657,7 +657,8 @@ QETResult ProjectView::doSave()
 		//would silently write back what this project holds
 	const QFileInfo file(m_project->filePath());
 	const QDateTime known = m_project->fileLastModified();
-	if (known.isValid() && file.exists() && file.lastModified() != known)
+	if (known.isValid() && file.exists() && file.lastModified() != known
+			&& !m_project->onlyForeignBlocksChangedInFile())
 	{
 		QMessageBox box(QMessageBox::Warning,
 				tr("Save the project"),

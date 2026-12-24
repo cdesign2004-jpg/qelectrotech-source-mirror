@@ -1967,6 +1967,18 @@ void QETDiagramEditor::addProjectView(ProjectView *project_view)
 				m_project_file_watcher.addPath(path);
 			}
 		});
+			//Later, not to be hidden by the message of the save
+		connect(project, &QETProject::foreignBlocksChanged,
+			this, [this](bool saving) {
+			QTimer::singleShot(0, this, [this, saving]() {
+				statusBar()->showMessage(
+					saving ? tr("Saved with the new settings "
+						    "of QetHarness")
+					       : tr("New settings of QetHarness "
+						    "read from the file"),
+					10000);
+			});
+		});
 	}
 
 	//Manage request for edit or find element and titleblock
@@ -2826,6 +2838,17 @@ void QETDiagramEditor::checkProjectFile(const QString &path)
 			|| m_asked_project_files.contains(path)
 			|| m_ignored_project_file_times.value(path)
 			   == file.lastModified()) {
+		return;
+	}
+
+		//Only the blocks of other programs (e.g. QetHarness) changed:
+		//take them, there is nothing else to reload or to lose
+	if (project->onlyForeignBlocksChangedInFile())
+	{
+		project->setFileLastModified(file.lastModified());
+		if (project->readForeignBlocksFromFile()) {
+			emit project->foreignBlocksChanged(false);
+		}
 		return;
 	}
 

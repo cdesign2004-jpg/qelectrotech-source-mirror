@@ -38,6 +38,8 @@
 #include "qetxml.h"
 #include "qetversion.h"
 
+#include <QCryptographicHash>
+#include <QSaveFile>
 #include <QHash>
 #include <QTimer>
 #include <QtConcurrentRun>
@@ -45,6 +47,15 @@
 #include <utility>
 
 static int BACKUP_INTERVAL = 1200000; //interval in ms of backup = 20min
+
+	/// Hash of a project file without its foreign blocks, empty if the
+	/// file is not a project
+static QByteArray restHash(const ForeignXml::Content &content)
+{
+	return content.valid ? QCryptographicHash::hash(
+				       content.rest, QCryptographicHash::Sha1)
+			     : QByteArray();
+}
 
 /**
 	@brief QETProject::QETProject
@@ -118,6 +129,7 @@ QETProject::QETProject(KAutoSaveFile *backup, QObject *parent) :
 	}
 		//Set the real path, instead of the path of the backup.
 	setFilePath(backup->managedFile().path());
+	m_foreign_blocks_path = m_file_path;
 	delete  backup;
 
 		//Set the project to read only mode if the file it.
@@ -195,8 +207,18 @@ void QETProject::init()
 		m_autosave_timer.setInterval(ms);
 		connect(&m_autosave_timer, &QTimer::timeout, this, [=]()
 		{
-			if(!this->m_file_path.isEmpty())
-				this->write();
+			if (m_file_path.isEmpty()) {
+				return;
+			}
+				//Don't overwrite what another program changed
+				//without asking: the user has to save
+			const QFileInfo file(m_file_path);
+			if (m_file_last_modified.isValid() && file.exists()
+					&& file.lastModified() != m_file_last_modified
+					&& !onlyForeignBlocksChangedInFile()) {
+				return;
+			}
+			write();
 		});
 		m_autosave_timer.start();
 	}
@@ -219,8 +241,9 @@ QETProject::ProjectState QETProject::openFile(QFile *file)
 	setFilePath(fi.absoluteFilePath());
 
 		//Extract the content of the xml
+	const QByteArray file_content = file->readAll();
 	QDomDocument xml_project;
-	if (!xml_project.setContent(file))
+	if (!xml_project.setContent(file_content))
 	{
 		if(opened_here) {
 			file->close();
@@ -230,6 +253,11 @@ QETProject::ProjectState QETProject::openFile(QFile *file)
 
 		//Build the project from the xml
 	readProjectXml(xml_project);
+
+	const ForeignXml::Content content = ForeignXml::split(file_content);
+	m_foreign_blocks = content.blocks;
+	m_foreign_blocks_path = m_file_path;
+	m_file_rest_hash = restHash(content);
 
 	if (!fi.isWritable()) {
 		setReadOnly(true);
@@ -1018,11 +1046,24 @@ QETResult QETProject::write()
 	if (isReadOnly() && !QFileInfo(m_file_path).isWritable())
 		return(QString("the file %1 was opened read-only and thus will not be written").arg(m_file_path));
 
-	QDomDocument xml_project(toXml());
-	QString error_message;
-	if (!QET::writeXmlFile(xml_project, m_file_path, &error_message))
-		return(error_message);
+		//The other programs may have changed their blocks since this
+		//project read them
+	const bool foreign_changed = readForeignBlocksFromFile();
+
+	const QByteArray content = ForeignXml::insert(
+				toXml().toString(4).toUtf8(), m_foreign_blocks);
+	QSaveFile file(m_file_path);
+	if (!file.open(QIODevice::WriteOnly)
+			|| file.write(content) != content.size()
+			|| !file.commit()) {
+		return(QObject::tr(
+			       "Une erreur est survenue lors de l'écriture du fichier %1, erreur %2 rencontrée.",
+			       "error message when attempting to write an XML file")
+		       .arg(m_file_path).arg(file.error()));
+	}
 	m_file_last_modified = QFileInfo(m_file_path).lastModified();
+	m_foreign_blocks_path = m_file_path;
+	m_file_rest_hash = restHash(ForeignXml::split(content));
 
 		//title block variables should be updated after file save dialog is confirmed, before file is saved.
 	m_project_properties.addValue("saveddate",     QLocale::system().toString(QDate::currentDate(), QLocale::ShortFormat));
@@ -1036,6 +1077,9 @@ QETResult QETProject::write()
 	updateDiagramsFolioData();
 
 	setModified(false);
+	if (foreign_changed) {
+		emit foreignBlocksChanged(true);
+	}
 	return(QETResult());
 }
 
@@ -1877,8 +1921,25 @@ void QETProject::writeBackup()
 #else
 #	if QT_VERSION < QT_VERSION_CHECK(6, 0, 0) // ### Qt 6: remove
 	QDomDocument xml_project(toXml());
-	QtConcurrent::run(
-				QET::writeToFile,xml_project,&m_backup_file,nullptr);
+	const QVector<ForeignXml::Block> blocks = m_foreign_blocks;
+	KAutoSaveFile *file = &m_backup_file;
+	QtConcurrent::run([xml_project, blocks, file]()
+	{
+		const bool opened_here = !file->isOpen();
+		if (opened_here && !file->open(QIODevice::ReadWrite)) {
+			return;
+		}
+		const QByteArray content = ForeignXml::insert(
+					xml_project.toString(4).toUtf8(), blocks);
+		file->seek(0);
+		file->write(content);
+			//The previous backup may be longer
+		file->resize(content.size());
+		file->flush();
+		if (opened_here) {
+			file->close();
+		}
+	});
 #	else
 #		if TODO_LIST
 #			pragma message("@TODO remove code for QT 6 or later")
@@ -2005,6 +2066,62 @@ bool QETProject::projectWasModified()
 QDateTime QETProject::fileLastModified() const
 {
 	return m_file_last_modified;
+}
+
+/**
+	@brief QETProject::foreignBlocks
+	@return the elements of the project file which are not for QET,
+	as they were in the file when this project read or wrote it
+*/
+QVector<ForeignXml::Block> QETProject::foreignBlocks() const
+{
+	return m_foreign_blocks;
+}
+
+/**
+	@brief QETProject::onlyForeignBlocksChangedInFile
+	@return true if the file of this project, without the foreign blocks,
+	is still what this project read or wrote: saving the project does not
+	lose a change made by another program.
+*/
+bool QETProject::onlyForeignBlocksChangedInFile() const
+{
+	if (m_foreign_blocks_path != m_file_path
+			|| m_file_rest_hash.isEmpty()) {
+		return false;
+	}
+	QFile file(m_file_path);
+	return file.open(QIODevice::ReadOnly)
+			&& restHash(ForeignXml::split(file.readAll()))
+			== m_file_rest_hash;
+}
+
+/**
+	@brief QETProject::readForeignBlocksFromFile
+	Take the foreign blocks which are now in the file. The blocks which are
+	no more in the file are kept (e.g. an older QET dropped them).
+	@return true if they changed
+*/
+bool QETProject::readForeignBlocksFromFile()
+{
+	QFile file(m_foreign_blocks_path);
+	if (m_foreign_blocks_path.isEmpty()
+			|| !file.open(QIODevice::ReadOnly)) {
+		return false;
+	}
+	const QByteArray text = file.readAll();
+	const ForeignXml::Content content = ForeignXml::split(text);
+		//A block is written as it is: be sure the file is well-formed
+	if (!content.valid || !QDomDocument().setContent(text)) {
+		return false;
+	}
+	const QVector<ForeignXml::Block> blocks =
+			ForeignXml::merge(m_foreign_blocks, content.blocks);
+	if (blocks == m_foreign_blocks) {
+		return false;
+	}
+	m_foreign_blocks = blocks;
+	return true;
 }
 
 /**

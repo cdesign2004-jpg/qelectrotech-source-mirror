@@ -6092,6 +6092,14 @@ Options disponibles :
 <context>
     <name>QETDiagramEditor</name>
     <message>
+        <source>Saved with the new settings of QetHarness</source>
+        <translation>QetHarness の設定を新しい内容で保存しました</translation>
+    </message>
+    <message>
+        <source>New settings of QetHarness read from the file</source>
+        <translation>QetHarness の新しい設定をファイルから読み込みました</translation>
+    </message>
+    <message>
         <source>Reload the project from its file</source>
         <translation>プロジェクトをファイルから再読み込み</translation>
     </message>

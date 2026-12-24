@@ -18,6 +18,7 @@
 #ifndef QET_PROJECT_H
 #define QET_PROJECT_H
 
+#include "utils/foreignxml.h"
 #include "ElementsCollection/elementslocation.h"
 #include "NameList/nameslist.h"
 #include "project/projectpropertieshandler.h"
@@ -171,6 +172,9 @@ class QETProject : public QObject
 		QETResult write();
 		QDateTime fileLastModified() const;
 		void setFileLastModified(const QDateTime &date_time);
+		QVector<ForeignXml::Block> foreignBlocks() const;
+		bool onlyForeignBlocksChangedInFile() const;
+		bool readForeignBlocksFromFile();
 		bool isReadOnly() const;
 		void setReadOnly(bool);
 		bool isEmpty() const;
@@ -220,6 +224,10 @@ class QETProject : public QObject
 		void folioAutoNumChanged(QString);
 		void defaultTitleBlockPropertiesChanged();
 		void conductorAutoNumChanged();
+			/// Another program changed the foreign blocks in the
+			/// file, and this project took them.
+			/// @param saving : it was done to save the project
+		void foreignBlocksChanged(bool saving);
 
 	private slots:
 		void updateDiagramsFolioData();
@@ -251,6 +259,15 @@ class QETProject : public QObject
 			/// Modification time of the file when this project read
 			/// or wrote it, to tell a change made by another program
 		QDateTime m_file_last_modified;
+			/// The elements of the file which are not for QET. They
+			/// are only written by other programs: the ones of the
+			/// file are always the right ones
+		QVector<ForeignXml::Block> m_foreign_blocks;
+			/// The file they come from: not the one this project is
+			/// saved to when it is saved as another file
+		QString m_foreign_blocks_path;
+			/// Hash of this file without the foreign blocks
+		QByteArray m_file_rest_hash;
 			/// Current state of the project
 		ProjectState m_state;
 			/// Diagrams carried by the project
