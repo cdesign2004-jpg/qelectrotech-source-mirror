@@ -22,6 +22,9 @@
 
 #include <QDebug>
 #include <QGraphicsItem>
+#include <QPaintEngine>
+#include <QPainter>
+#include <QStyleOptionGraphicsItem>
 
 namespace QGIUtility
 {
@@ -102,6 +105,35 @@ void drawBoundingRectSelection(QGraphicsItem *item, QPainter *painter)
 	painter->setPen(t);
 	painter->drawRoundedRect(item->boundingRect(),10,10);
 	painter->restore();
+}
+
+/**
+	@brief isDrawnSmaller
+	To know if the drawing must be simplified (lines of a constant width,
+	small details hidden) to stay readable on the pixels of the screen.
+	A PDF, a printer or a SVG has no such pixels: there the lines must be
+	scaled like the texts and the shapes, whatever the scale.
+	@param painter
+	@param scale
+	@return true if painter draws pixels at a scale lower than scale
+*/
+bool isDrawnSmaller(const QPainter *painter, qreal scale)
+{
+	const QPaintEngine *engine = painter->paintEngine();
+	switch (engine ? engine->type() : QPaintEngine::Raster)
+	{
+		case QPaintEngine::Pdf:
+		case QPaintEngine::SVG:
+			//Printer driver of Windows
+		case QPaintEngine::Windows:
+			//Print preview, and the export as SVG
+		case QPaintEngine::Picture:
+			return false;
+		default:
+			break;
+	}
+	return QStyleOptionGraphicsItem::levelOfDetailFromTransform(
+				painter->worldTransform()) < scale;
 }
 
 }

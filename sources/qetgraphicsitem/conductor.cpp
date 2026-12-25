@@ -33,6 +33,7 @@
 #include "../ui/conductorpropertiesdialog.h"
 #include "conductortextitem.h"
 #include "element.h"
+#include "qgraphicsitemutility.h"
 #include "../QetGraphicsItemModeler/qetgraphicshandleritem.h"
 #include "../utils/qetutils.h"
 
@@ -548,7 +549,7 @@ void Conductor::paint(QPainter *painter, const QStyleOptionGraphicsItem *options
 	final_conductor_pen.setJoinStyle(Qt::SvgMiterJoin); // better rendering with dot
 
 		//Use a cosmetic line, below a certain zoom
-	if (options && options->levelOfDetailFromTransform(painter->worldTransform()) < 0.5)
+	if (options && QGIUtility::isDrawnSmaller(painter, 0.5))
 	{
 		final_conductor_pen.setCosmetic(true);
 	}

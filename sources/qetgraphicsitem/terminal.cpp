@@ -26,6 +26,7 @@
 #include "../qetgraphicsitem/conductor.h"
 #include "../qetgraphicsitem/element.h"
 #include "conductortextitem.h"
+#include "qgraphicsitemutility.h"
 #include "../diagramevent/diagrameventaddconductor.h"
 
 #include <QLineF>
@@ -182,7 +183,7 @@ void Terminal::paint(
 	PerfLog::Scope perf_scope("Terminal::paint");
 	// en dessous d'un certain zoom, les bornes ne sont plus dessinees
 	// below a certain zoom level, the terminals are no longer drawn
-	if (options && options->levelOfDetailFromTransform(painter->worldTransform()) < 0.5)
+	if (options && QGIUtility::isDrawnSmaller(painter, 0.5))
 		return;
 	painter -> save();
 
@@ -200,7 +201,7 @@ void Terminal::paint(
 	QPen t;
 	t.setWidthF(1.0);
 
-	if (options && options->levelOfDetailFromTransform(painter->worldTransform()) < 1.0)
+	if (options && QGIUtility::isDrawnSmaller(painter, 1.0))
 	{
 		t.setCosmetic(true);
 	}

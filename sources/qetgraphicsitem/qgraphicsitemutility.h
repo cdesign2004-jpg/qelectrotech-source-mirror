@@ -29,6 +29,7 @@ namespace QGIUtility
 	bool centerToParentBottom  (QGraphicsItem *item);
 	bool centerToBottomDiagram (QGraphicsItem *item_to_center, Element *element_to_follow, qreal offset = 0 );
 	void drawBoundingRectSelection(QGraphicsItem *item, QPainter *painter);
+	bool isDrawnSmaller(const QPainter *painter, qreal scale);
 }
 
 #endif // QGRAPHICSITEMUTILITY_H

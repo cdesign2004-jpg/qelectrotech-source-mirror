@@ -233,7 +233,7 @@ void Element::paint(
 	QBrush brush;
 	painter->setPen(pen);
 	painter->setBrush(brush);
-	if (options && options->levelOfDetailFromTransform(painter->worldTransform()) < 0.5)
+	if (options && QGIUtility::isDrawnSmaller(painter, 0.5))
 	{
 		painter->drawPicture(0, 0, m_low_zoom_picture);
 	} else {
