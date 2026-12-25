@@ -2138,7 +2138,7 @@ void Diagram::setElementsCacheEnabled(bool enable)
 	const auto mode = enable ? QGraphicsItem::DeviceCoordinateCache
 				 : QGraphicsItem::NoCache;
 	for (auto elmt : elements()) {
-		elmt->setCacheMode(mode);
+		elmt->setPictureCacheMode(mode);
 	}
 }
 

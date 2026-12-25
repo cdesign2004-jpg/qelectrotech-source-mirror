@@ -548,8 +548,6 @@ void ElementPictureFactory::parsePolygon(const QDomElement &dom, QPainter &paint
 
 void ElementPictureFactory::parseText(const QDomElement &dom, QPainter &painter, ElementPictureFactory::primitives &prim) const
 {
-	Q_UNUSED(prim)
-
 	if (dom.tagName() != "text") {
 		return;
 	}
@@ -595,6 +593,8 @@ void ElementPictureFactory::parseText(const QDomElement &dom, QPainter &painter,
 	text_document.setDocumentMargin(0.0);
 
 	painter.translate(qpainter_offset);
+	prim.m_texts_rect |= painter.transform().mapRect(
+				QRectF(QPointF(0, 0), text_document.size()));
 
 		// force the palette used to render the QTextDocument
 	QAbstractTextDocumentLayout::PaintContext ctx;

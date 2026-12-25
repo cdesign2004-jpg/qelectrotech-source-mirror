@@ -32,6 +32,7 @@
 #include "../ui/elementpropertieswidget.h"
 #include "../undocommand/changeelementinformationcommand.h"
 #include "dynamicelementtextitem.h"
+#include "elementoutsideitem.h"
 #include "elementtextitemgroup.h"
 #include "iostream"
 #include "../qetxml.h"
@@ -124,6 +125,16 @@ Element::Element(
 		//so the view keeps a pixmap of the element.
 		//See Diagram::setElementsCacheEnabled()
 	setCacheMode(QGraphicsItem::DeviceCoordinateCache);
+
+		//The texts of the definition may be outside of the element
+	const QRectF drawing = (QRectF(m_picture.boundingRect())
+				| ElementPictureFactory::instance()
+				  ->getPrimitives(m_location).m_texts_rect)
+			       .adjusted(-1, -1, 1, 1);
+	if (!m_picture.isNull()
+			&& !pictureRect().adjusted(-1, -1, 1, 1).contains(drawing)) {
+		m_outside_item = new ElementOutsideItem(this, drawing);
+	}
 
 	connect(this, &Element::rotationChanged, [this]()
 {
@@ -223,6 +234,27 @@ void Element::paint(
 		drawHighlight(painter, options);
 	}
 
+		//The outside is drawn by m_outside_item
+	painter->save();
+	painter->setClipRect(pictureRect(), Qt::IntersectClip);
+	drawPicture(painter, options);
+	painter->restore();
+
+		//Draw the selection rectangle
+	if ( isSelected() || m_mouse_over ) {
+		QGIUtility::drawBoundingRectSelection(this, painter);
+	}
+}
+
+/**
+	@brief Element::drawPicture
+	Draw the whole drawing of the definition of this element
+	@param painter
+	@param options
+*/
+void Element::drawPicture(QPainter *painter,
+			  const QStyleOptionGraphicsItem *options)
+{
 		//Set default pen and brush to QPainter to avoid a strange bug when
 		//the Qt theme is a "dark" theme.
 		//Some parts of an element are gray or white instead of black.
@@ -233,12 +265,6 @@ void Element::paint(
 	QBrush brush;
 	painter->setPen(pen);
 	painter->setBrush(brush);
-		//The view draws a pixmap of the element, which has nothing outside
-		//of the bounding rect (see Diagram::setElementsCacheEnabled()).
-		//Without the pixmap (PDF, print...) hide the same parts. The
-		//margin keeps the whole width of the lines on the edges.
-	painter->setClipRect(boundingRect().adjusted(-1, -1, 1, 1),
-			     Qt::IntersectClip);
 	if (options && QGIUtility::isDrawnSmaller(painter, 0.5))
 	{
 		painter->drawPicture(0, 0, m_low_zoom_picture);
@@ -247,10 +273,28 @@ void Element::paint(
 	}
 
 	painter->restore(); //Restore the QPainter after use drawPicture
+}
 
-		//Draw the selection rectangle
-	if ( isSelected() || m_mouse_over ) {
-		QGIUtility::drawBoundingRectSelection(this, painter);
+/**
+	@brief Element::pictureRect
+	@return the part of the drawing drawn by this item: the bounding rect
+	and a margin, to have the whole width of the lines on the edges
+*/
+QRectF Element::pictureRect() const
+{
+	return boundingRect().adjusted(-1, -1, 1, 1);
+}
+
+/**
+	@brief Element::setPictureCacheMode
+	Set the cache mode of this element and of its outside parts
+	@param mode
+*/
+void Element::setPictureCacheMode(QGraphicsItem::CacheMode mode)
+{
+	setCacheMode(mode);
+	if (m_outside_item) {
+		m_outside_item->setCacheMode(mode);
 	}
 }
 

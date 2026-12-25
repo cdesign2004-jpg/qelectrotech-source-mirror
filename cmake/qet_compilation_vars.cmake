@@ -429,6 +429,8 @@ set(QET_SRC_FILES
   ${QET_DIR}/pugixml/src/pugixml.cpp
   ${QET_DIR}/pugixml/src/pugixml.hpp
 
+  ${QET_DIR}/sources/qetgraphicsitem/elementoutsideitem.cpp
+  ${QET_DIR}/sources/qetgraphicsitem/elementoutsideitem.h
   ${QET_DIR}/sources/qetgraphicsitem/busnameitem.cpp
   ${QET_DIR}/sources/qetgraphicsitem/busnameitem.h
   ${QET_DIR}/sources/qetgraphicsitem/conductor.cpp

@@ -31,6 +31,7 @@
 #include <algorithm>
 
 class QETProject;
+class ElementOutsideItem;
 class Terminal;
 class Conductor;
 class DynamicElementTextItem;
@@ -216,6 +217,11 @@ class Element : public QetGraphicsItem
 				const QStyleOptionGraphicsItem *,
 				QWidget *) override;
 		QRectF boundingRect() const override;
+
+		void drawPicture(QPainter *painter,
+				 const QStyleOptionGraphicsItem *options);
+		QRectF pictureRect() const;
+		void setPictureCacheMode(QGraphicsItem::CacheMode mode);
 	protected:
 		void mouseMoveEvent(QGraphicsSceneMouseEvent *event) override;
 		void mouseReleaseEvent(
@@ -244,6 +250,8 @@ class Element : public QetGraphicsItem
 
 	private:
 		bool m_must_highlight = false;
+			/// Draws what is outside of the bounding rect, or nullptr
+		ElementOutsideItem *m_outside_item = nullptr;
 		QSize   dimensions;
 		QPoint  hotspot_coord;
 		bool m_mouse_over = false;

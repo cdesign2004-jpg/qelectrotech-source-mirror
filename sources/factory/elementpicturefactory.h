@@ -18,6 +18,7 @@
 #ifndef ELEMENTPICTUREFACTORY_H
 #define ELEMENTPICTUREFACTORY_H
 
+#include <QRectF>
 #include <QMutex>
 #include <QSharedPointer>
 #include <QHash>
@@ -45,6 +46,9 @@ class ElementPictureFactory
 			QList<QVector<QPointF>> m_polygons;
 			QList<QVector<qreal>> m_arcs;
 			QList<QGraphicsSimpleTextItem*> m_texts;
+				/// Place of all the texts: QPicture::boundingRect()
+				/// does not count them
+			QRectF m_texts_rect;
 		};
 		
 		
