@@ -233,6 +233,12 @@ void Element::paint(
 	QBrush brush;
 	painter->setPen(pen);
 	painter->setBrush(brush);
+		//The view draws a pixmap of the element, which has nothing outside
+		//of the bounding rect (see Diagram::setElementsCacheEnabled()).
+		//Without the pixmap (PDF, print...) hide the same parts. The
+		//margin keeps the whole width of the lines on the edges.
+	painter->setClipRect(boundingRect().adjusted(-1, -1, 1, 1),
+			     Qt::IntersectClip);
 	if (options && QGIUtility::isDrawnSmaller(painter, 0.5))
 	{
 		painter->drawPicture(0, 0, m_low_zoom_picture);
