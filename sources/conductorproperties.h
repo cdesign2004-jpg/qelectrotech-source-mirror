@@ -114,6 +114,9 @@ class ConductorProperties
 		static const int default_bus_text_size = 8;
 			/// Size of the name of the bus, in points
 		int m_bus_text_size = default_bus_text_size;
+			/// Show the number of wires after the name of the bus.
+			/// The same for every conductor of the bus
+		bool m_bus_show_wires = true;
 
 		int
 		text_size,

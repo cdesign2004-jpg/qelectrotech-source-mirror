@@ -52,6 +52,7 @@ void setBus(Conductor *conductor, const QString &bus, bool trunk,
 		new_properties.m_bus_text_offset = QPointF();
 		new_properties.m_bus_text_size =
 				ConductorProperties::default_bus_text_size;
+		new_properties.m_bus_show_wires = true;
 	}
 	if (new_properties == conductor->properties()) {
 		return;

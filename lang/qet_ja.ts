@@ -1148,6 +1148,10 @@ Note: These options DO NOT allow or block Auto Numberings, only their Update Pol
 <context>
     <name>ConductorPropertiesDialog</name>
     <message>
+        <source>Show the number of wires</source>
+        <translation>本数を表示</translation>
+    </message>
+    <message>
         <source>Text size of the name:</source>
         <translation>名前の文字サイズ：</translation>
     </message>

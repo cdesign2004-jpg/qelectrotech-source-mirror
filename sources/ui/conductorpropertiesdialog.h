@@ -63,6 +63,8 @@ class ConductorPropertiesDialog : public QDialog
 		QLineEdit *m_bus_name_le = nullptr;
 			/// Size of the text of the name of the bus, or nullptr
 		QSpinBox *m_bus_text_size_sb = nullptr;
+			/// Show the number of wires after the name, or nullptr
+		QCheckBox *m_bus_show_wires_cb = nullptr;
 			/// Put the name back to its default place, or nullptr
 		QCheckBox *m_bus_text_reset_cb = nullptr;
 };

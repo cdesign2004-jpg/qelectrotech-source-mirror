@@ -300,6 +300,9 @@ void ConductorProperties::toXml(QDomElement &e) const
 		e.setAttribute("bus_text_y",
 			       QString::number(m_bus_text_offset.y()));
 	}
+	if (!m_bus_show_wires) {
+		e.setAttribute("bus_show_wires", "false");
+	}
 	if (m_bus_text_size != default_bus_text_size) {
 		e.setAttribute("bus_text_size",
 			       QString::number(m_bus_text_size));
@@ -368,6 +371,8 @@ void ConductorProperties::fromXml(QDomElement &e)
 	m_bus_name           = e.attribute("bus_name");
 	m_bus_text_offset    = QPointF(e.attribute("bus_text_x").toDouble(),
 				       e.attribute("bus_text_y").toDouble());
+	m_bus_show_wires     = e.attribute("bus_show_wires")
+			       != QLatin1String("false");
 	m_bus_text_size      = e.attribute("bus_text_size").toInt();
 	if (m_bus_text_size < 1) {
 		m_bus_text_size = default_bus_text_size;
@@ -810,6 +815,7 @@ bool ConductorProperties::operator==(const ConductorProperties &other) const
 		other.m_bus_name == m_bus_name &&\
 		other.m_bus_text_offset == m_bus_text_offset &&\
 		other.m_bus_text_size == m_bus_text_size &&\
+		other.m_bus_show_wires == m_bus_show_wires &&\
 		other.m_function == m_function &&\
 		other.m_tension_protocol == m_tension_protocol &&\
 		other.m_wire_color == m_wire_color && \

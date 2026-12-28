@@ -108,6 +108,10 @@ void ConductorPropertiesDialog::addBusGroup(const QString &name,
 	m_bus_wires_sb->setSpecialValueText(auto_wires_text);
 	m_bus_wires_sb->setValue(wires);
 	layout->addRow(tr("Number of wires:"), m_bus_wires_sb);
+	m_bus_show_wires_cb = new QCheckBox(tr("Show the number of wires"),
+					    group);
+	m_bus_show_wires_cb->setChecked(text_properties.m_bus_show_wires);
+	layout->addRow(m_bus_show_wires_cb);
 	m_bus_text_size_sb = new QSpinBox(group);
 	m_bus_text_size_sb->setRange(1, 200);
 	m_bus_text_size_sb->setValue(text_properties.m_bus_text_size);
@@ -155,6 +159,7 @@ void ConductorPropertiesDialog::PropertiesDialog(Conductor *conductor,
 		p.m_bus_name = c->properties().m_bus_name;
 		p.m_bus_text_offset = c->properties().m_bus_text_offset;
 		p.m_bus_text_size = c->properties().m_bus_text_size;
+		p.m_bus_show_wires = c->properties().m_bus_show_wires;
 		return p;
 	};
 
@@ -204,6 +209,21 @@ void ConductorPropertiesDialog::PropertiesDialog(Conductor *conductor,
 		if (cpd.m_bus_text_reset_cb->isChecked()
 				&& (c == conductor || c->isBusTrunk())) {
 			new_properties[c].m_bus_text_offset = QPointF();
+		}
+	}
+
+		//The number of wires is shown or not for the whole bus: all its
+		//conductors have the same value, as QetHarness writes it
+	if (cpd.m_bus_show_wires_cb)
+	{
+		for (Conductor *c : bus_conductors + conductor->busConductors())
+		{
+			if (!new_properties.contains(c)) {
+				edited << c;
+				new_properties.insert(c, c->properties());
+			}
+			new_properties[c].m_bus_show_wires =
+					cpd.m_bus_show_wires_cb->isChecked();
 		}
 	}
 

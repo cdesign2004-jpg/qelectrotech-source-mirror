@@ -1877,7 +1877,8 @@ int Conductor::busWires() const
 /**
 	@brief Conductor::busCaption
 	@return the text drawn along the trunk of the bus or the bus line:
-	its name and its number of wires, e.g. "CN1-CN2 [3]"
+	its name and its number of wires, e.g. "CN1-CN2 [3]", or only its name
+	when the user does not want the number
 */
 QString Conductor::busCaption() const
 {
@@ -1889,7 +1890,7 @@ QString Conductor::busCaption() const
 			const BusAnalyzer::Bus bus = BusAnalyzer::busOf(
 						const_cast<Conductor *>(this));
 			m_bus_line_caption = bus.name;
-			if (bus.wires) {
+			if (bus.wires && m_properties.m_bus_show_wires) {
 				m_bus_line_caption += QStringLiteral(" [%1]")
 						      .arg(bus.wires);
 			}
@@ -1898,7 +1899,9 @@ QString Conductor::busCaption() const
 		return m_bus_line_caption;
 	}
 	const QString name = busName();
-	if (name.isEmpty()) {
+	const Conductor *trunk = busTrunk();
+	if (name.isEmpty() || !m_properties.m_bus_show_wires
+			|| (trunk && !trunk->m_properties.m_bus_show_wires)) {
 		return name;
 	}
 	return name + QStringLiteral(" [%1]").arg(busWires());
